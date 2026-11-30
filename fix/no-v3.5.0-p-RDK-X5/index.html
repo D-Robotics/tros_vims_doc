@@ -1,0 +1,1962 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>地瓜机器人视觉移动Solution套件手册 - 地瓜机器人视觉移动Solution</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.6;
+      color: #24292e;
+      background: #fff;
+    }
+    .container {
+      display: flex;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+      gap: 30px;
+    }
+    .sidebar {
+      width: 260px;
+      flex-shrink: 0;
+      position: sticky;
+      top: 20px;
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+      border-right: 1px solid #e1e4e8;
+      padding-right: 20px;
+    }
+    .sidebar h3 {
+      font-size: 14px;
+      color: #586069;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e1e4e8;
+    }
+    .sidebar ul { list-style: none; padding-left: 0; }
+    .sidebar li { margin: 4px 0; }
+    .sidebar a {
+      color: #0366d6;
+      text-decoration: none;
+      font-size: 13px;
+      line-height: 1.4;
+      display: block;
+      padding: 2px 0;
+    }
+    .sidebar a:hover { text-decoration: underline; }
+    .sidebar .toc-h2 { font-weight: 600; }
+    .sidebar .toc-h3 { padding-left: 16px; font-weight: 400; color: #586069; }
+    .sidebar .toc-h3 a { color: #586069; }
+    .sidebar .toc-h3 a:hover { color: #0366d6; }
+    .content {
+      flex: 1;
+      min-width: 0;
+      max-width: 900px;
+    }
+    .content h1 { font-size: 28px; margin: 0 0 16px; padding-bottom: 10px; border-bottom: 1px solid #e1e4e8; }
+    .content h2 { font-size: 22px; margin: 24px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e1e4e8; }
+    .content h3 { font-size: 18px; margin: 20px 0 10px; }
+    .content h4 { font-size: 16px; margin: 16px 0 8px; }
+    .content p { margin: 0 0 12px; }
+    .content ul, .content ol { margin: 0 0 12px; padding-left: 28px; }
+    .content li { margin: 4px 0; }
+    .content code { background: #f6f8fa; padding: 2px 5px; border-radius: 3px; font-size: 85%; }
+    .content pre { background: #f6f8fa; padding: 16px; border-radius: 6px; overflow-x: auto; margin: 0; }
+    .content pre code { background: none; padding: 0; font-size: 100%; }
+    .content .code-wrapper {
+      position: relative;
+      margin: 0 0 12px;
+      background: #f6f8fa;
+      border-radius: 6px;
+      padding-right: 64px;  
+    }
+    .content .code-wrapper pre { background: transparent; border-radius: 0; }    
+    .content .code-wrapper .copy-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      padding: 3px 10px;
+      font-size: 12px;
+      line-height: 1.5;
+      background: #e1e4e8;
+      border: 1px solid #d1d5da;
+      border-radius: 4px;
+      cursor: pointer;
+      color: #24292e;
+      opacity: 0;
+      transition: opacity 0.15s;
+      z-index: 1;
+    }
+    .content .code-wrapper:hover .copy-btn { opacity: 1; }
+    .content .code-wrapper .copy-btn:hover { background: #d1d5da; }
+    .content .code-wrapper .copy-btn.copied { background: #28a745; color: #fff; border-color: #28a745; }
+    .content table { border-collapse: collapse; width: 100%; margin: 0 0 12px; }
+    .content th, .content td { border: 1px solid #dfe2e5; padding: 8px 12px; text-align: left; }
+    .content th { background: #f6f8fa; font-weight: 600; }
+    .content img { max-width: 100%; }
+    .content td img { max-width: none; }
+    .content blockquote { border-left: 4px solid #dfe2e5; padding: 8px 16px; color: #586069; margin: 0 0 12px; background: #f6f8fa; }
+    .content a { color: #0366d6; text-decoration: none; }
+    .content a:hover { text-decoration: underline; }
+    .content img { cursor: zoom-in; }
+    .content .mermaid svg { cursor: zoom-in; }
+    .img-lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.2s ease, visibility 0.2s;
+      cursor: zoom-out;
+    }
+    .img-lightbox.open { opacity: 1; visibility: visible; }
+    .img-lightbox img {
+      max-width: 92vw;
+      max-height: 92vh;
+      background: #fff;
+      border-radius: 4px;
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+      transform: scale(0.96);
+      transition: transform 0.2s ease;
+    }
+    .img-lightbox.open img { transform: scale(1); }
+    .inline-toc { display: none; }
+    @media (max-width: 900px) {
+      .container { flex-direction: column; }
+      .sidebar { width: 100%; position: static; max-height: none; border-right: none; border-bottom: 1px solid #e1e4e8; padding-right: 0; padding-bottom: 16px; }
+      .inline-toc { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <aside class="sidebar">
+      <h3>目录</h3>
+      <ul id="toc"></ul>
+    </aside>
+    <main class="content">
+      <h1 id="视觉移动solution套件使用手册"><a href="https://github.com/D-Robotics/tros_vims_doc.git">视觉移动Solution套件使用手册</a></h1>
+
+<h2 id="1-功能介绍">1. 功能介绍</h2>
+
+<p>基于 <a href="https://developer.d-robotics.cc/rdkx5">D-Robotics RDK X5</a> 平台，面向室内移动机器人场景，提供软硬结合、深度优化、低成本、开箱即用的<strong>全栈纯视觉移动参考解决方案</strong>，帮助用户建立起移动机器人底层的核心和基础能力，推动智能机器人产品快速落地。支持轮式、四足、双足等不同机器人类型。</p>
+
+<p>针对室内家庭场景，移动Solution提供了无感和断点续建的建图能力，使机器人从开箱时刻起就成为家庭的一员。机器人首次启动就能够立刻和人互动，无需等待，在互动的过程中自动完成建图。同时在家庭复杂环境下能够自主避障和自动脱困，不制造麻烦。得益于Lifelong的SLAM能力，机器人在使用的过程中持续进化，越来越”懂家”，越用越聪明。使移动Solution成为家庭智能服务的隐形守护者。</p>
+
+<p>移动Solution包含双目深度估计、VSLAM（6DoF位姿估计、重定位、Lifelong实时3D建图）、障碍物识别、导航和避障、以及用于开发的工具箱。</p>
+
+<p><strong>极简&amp;低成本硬件：</strong></p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">移动底盘</th>
+      <th style="text-align: center">RDK X5</th>
+      <th style="text-align: center">双目相机</th>
+      <th style="text-align: center">→</th>
+      <th style="text-align: center">组装后</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center"><img src="images/originbot_controller_install.png" height="250" /></td>
+      <td style="text-align: center"><img src="images/image_004.png" height="250" /></td>
+      <td style="text-align: center"><img src="images/cam_132gswi.png" height="250" /></td>
+      <td style="text-align: center">→</td>
+      <td style="text-align: center"><img src="images/originbot_cam70mm.jpg" height="250" /></td>
+    </tr>
+  </tbody>
+</table>
+
+<p><strong>纯视觉 &amp; Lifelong &amp; 实时 3D建图和导航效果：</strong></p>
+
+<p><img src="images/mapping.gif" width="900" /></p>
+
+<h3 id="11-系统框架">1.1 系统框架</h3>
+
+<p>整个系统只使用双目相机一个传感器，相机驱动已对双目RGB图像和IMU两种数据进行了时间同步。</p>
+
+<pre><code class="language-mermaid">flowchart TD
+    subgraph SRC[Sensor]
+        cam[stereo cam with IMU]
+    end
+
+    subgraph PERC[Perception System]
+        sde[stereo depth estimation]
+        yolov8_seg[yolov8-seg]
+        proj[projection]
+    end
+
+    subgraph SLAM[SLAM System]
+        front_vio[front end VIO]
+        back_end[back end]
+    end
+
+    subgraph OBS_REC[Obstacle Recognition]
+        gen_obs_recog[general obs recog]
+        pcl2grid[pcl to grid]
+    end
+
+    subgraph explore[Autonomous Exploration]
+        frontier_search[frontier search]
+        loop_trigger[loop closure trigger]
+        reloc_strategy[relocating strategy]
+        mode_switch[mapping/localization switch]
+        trapped_recovery[trapped recovery]
+    end
+
+    subgraph NAV[Nav2 System]
+        nav_frame[navigation framework]
+    end
+
+    %% 输入源分发
+    cam --&gt;|Stereo RGB Images| sde
+    cam --&gt;|RGB Image| yolov8_seg
+    cam --&gt;|Stereo RGB Images| front_vio
+    cam --&gt;|IMU| front_vio
+
+    %% 感知系统内部流向
+    sde --&gt;|pcl| gen_obs_recog
+    sde --&gt;|depth| proj
+    yolov8_seg --&gt;|instance seg| proj
+
+    %% back_end
+    proj --&gt;|masked depth| back_end
+    front_vio --&gt;|odom| back_end
+
+    %% 障碍物识别系统内部流向
+    gen_obs_recog --&gt;|general obstacle pcl| pcl2grid
+
+    %% 跨系统数据交互
+    back_end --&gt;|slam info| mode_switch
+    back_end --&gt;|slam info| loop_trigger
+    back_end --&gt;|slam info| reloc_strategy
+    nav_frame --&gt;|costmap| frontier_search
+    proj --&gt;|semantic obstacle pcl| pcl2grid
+    pcl2grid --&gt;|dynamic grid map| nav_frame
+    back_end --&gt;|static grid map| nav_frame
+    back_end --&gt;|pose and tf| nav_frame
+    frontier_search --&gt;|goal| nav_frame
+    reloc_strategy --&gt;|goal| nav_frame
+    loop_trigger --&gt;|goal| nav_frame
+    trapped_recovery --&gt;|goal| nav_frame
+    mode_switch --&gt;|mode| back_end
+</code></pre>
+
+<h3 id="12-双目深度估计">1.2 双目深度估计</h3>
+
+<p>地瓜自研的采用GRU架构的双目深度估计算法，输入为双目图像数据，输出为左视图对应的视差图、深度图和点云，具有较好的数据泛化性和较高的推理效率。算法详细介绍：<a href="https://developer.d-robotics.cc/tros_doc/boxs/spatial/hobot_stereonet?p=RDK+X5">双目深度算法</a>。</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">双目左图和视差图（室内）</th>
+      <th style="text-align: center">双目左图和视差图（室外）</th>
+      <th style="text-align: center">点云</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center"><img src="intro_images/intro_001.png" height="200" /></td>
+      <td style="text-align: center"><img src="intro_images/intro_002.png" height="200" /></td>
+      <td style="text-align: center"><img src="intro_images/intro_003.png" height="200" /></td>
+    </tr>
+  </tbody>
+</table>
+
+<h3 id="13-vslam">1.3 VSLAM</h3>
+
+<p>移动Solution中的VSLAM算法资源占用低（前端VIO占用1.5个CPU@8fps，后端回环和建图占用1个CPU），支持重定位，能够在动态场景下实时重建出场景的3D地图，可用于机器人6DoF位姿估计以及下游的导航和操作任务，同时具备Lifelong的能力。</p>
+
+<h4 id="131-vio">1.3.1 VIO</h4>
+
+<p>VSLAM前端是一个基于双目图像和 IMU 的视觉惯性里程计 (VIO) 算法，用于在线持续估计设备6DoF位姿、速度和轨迹，并输出可用于定位、可视化或下游融合的里程计结果。</p>
+
+<p><img src="intro_images/vio.gif" width="800" /></p>
+
+<h4 id="132-回环">1.3.2 回环</h4>
+
+<p>VSLAM通过后端回环，消除前端VIO的累积误差，从而提升VIO的定位精度。</p>
+
+<p>如下图，机器人移动4圈回到起点，轨迹总长度100米，每次回到起点map轨迹（有回环）都能闭合，里程计（无回环）轨迹持续漂移，最终里程计定位偏差为80cm。</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">回环轨迹（绿色）和里程计轨迹（蓝色）</th>
+      <th style="text-align: center">运动轨迹和回环</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center"><img src="intro_images/intro_017.jpg" height="200" /></td>
+      <td style="text-align: center"><img src="intro_images/intro_004.gif" height="200" /></td>
+    </tr>
+  </tbody>
+</table>
+
+<h4 id="133-3d建图">1.3.3 3D建图</h4>
+
+<p>VSLAM支持构建3D地图，可用于机器人定位以及下游导航和操作任务。</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">3D地图</th>
+      <th style="text-align: center">3D建图过程</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center"><img src="intro_images/intro_020.png" height="200" /></td>
+      <td style="text-align: center"><img src="intro_images/intro_005.gif" height="200" /></td>
+    </tr>
+  </tbody>
+</table>
+
+<h4 id="134-重定位">1.3.4 重定位</h4>
+
+<p>支持机器人在启动时和劫持时的重定位。</p>
+
+<p>如下图，机器人被劫持过程中，能够实时完成重定位。</p>
+
+<p><img src="intro_images/kidnap_relocation.gif" width="900" /></p>
+
+<h4 id="135-动态障碍物去除">1.3.5 动态障碍物去除</h4>
+
+<p>去除环境中的动态障碍物（例如室内的人），避免其干扰SLAM定位和建图。</p>
+
+<p>如下图，人被识别为动态障碍物（地图中红色区域），未标记在SLAM的静态地图中（黑色区域）。</p>
+
+<p><img src="intro_images/mask_person.gif" width="900" /></p>
+
+<h3 id="14-障碍物识别">1.4 障碍物识别</h3>
+
+<p>提供了视觉语义障碍物识别和通用障碍物识别算法。</p>
+
+<p>其中视觉语义障碍物识别算法能够识别出lidar无法识别的低矮/小尺寸障碍物，以及对应的障碍物语义信息。例如积木、书本、小玩偶等家庭常见障碍物。通用障碍物识别算法能够识别出一定尺寸范围的任意类别的障碍物。两种算法结合，保证了机器人能够识别出障碍物并绕障。</p>
+
+<p>此外，障碍物识别具有低延迟的优势，保证了避障的及时性。从障碍物出现到识别成功并控制机器人，整个流程最大延迟为0.35秒（平均0.28秒），在机器人以0.2m/s速度移动的情况下，安全距离为7.0cm。</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">语义障碍物类别、尺寸和坐标信息</th>
+      <th style="text-align: center">语义障碍物地图</th>
+      <th style="text-align: center">通用障碍物点云</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center"><img src="intro_images/intro_009.png" height="200" /></td>
+      <td style="text-align: center"><img src="intro_images/intro_010.png" height="200" /></td>
+      <td style="text-align: center"><img src="intro_images/intro_011.png" height="200" /></td>
+    </tr>
+  </tbody>
+</table>
+
+<h3 id="15-导航和避障">1.5 导航和避障</h3>
+
+<p>基于nav2框架，结合视觉传感器特性（相较于Lidar，相机FOV小），提供了深度优化的规划和避障算法，提升算法规划和避障的成功率和效率。</p>
+
+<ul>
+  <li>
+    <p>动态障碍物管理算法：引入障碍物的生命期管理和概率地图，提升避障和路径规划的成功率和效率。</p>
+  </li>
+  <li>
+    <p>环境探索算法：引入盲区地图和盲区探测算法，路径规划失败或者路径抖动情况下的路径搜索算法，解决由于相机视野盲区导致的碰撞问题。</p>
+  </li>
+  <li>
+    <p>优化的DWB控制算法：解决大转弯角度等特殊路径情况下轨迹规划失败的问题。</p>
+  </li>
+</ul>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">避障小物体</th>
+      <th style="text-align: center">长距离导航</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center"><img src="intro_images/intro_012.gif" height="200" /></td>
+      <td style="text-align: center"><img src="intro_images/nav_obs_avoidance.gif" height="200" /></td>
+    </tr>
+  </tbody>
+</table>
+
+<h3 id="16-自主探索">1.6 自主探索</h3>
+
+<p>自主探索功能会实时获取机器人状态、空间状态和任务状态信息，通过自主探索环境和管理系统状态，在用户无感的情况下，高效地完成复杂的任务。
+实现开机即用（用户直接和机器人交互，无需预先建好图），越用越聪明。</p>
+
+<p>其核心功能包括：</p>
+
+<ol>
+  <li>未知环境下自主探索建图 — 自动搜索地图边界frontier并导航前往，用户零干预下完成地图构建任务。</li>
+  <li>回环检测(loop closure)触发 — 自动触发回环检测，提升定位精度和地图质量。</li>
+  <li>重定位(relocating)策略 — 丢失定位时自动触发重定位策略，加速机器人恢复定位。</li>
+  <li>SLAM模式切换 — mapping/localization模式自动切换，实现Lifelong SLAM。详见 <a href="guides/slam_modes.html">SLAM 模式与子图管理深度指南</a>。</li>
+  <li>脱困(trapped recovery) — 自动识别机器人是否被困，被困时自动脱困。</li>
+</ol>
+
+<p>未知环境下探索建图：</p>
+
+<p><img src="intro_images/intro_014.gif" width="800" /></p>
+
+<h3 id="17-工具">1.7 工具</h3>
+
+<p>移动Solution提供了多种用于开发和分析问题的工具，具体如下表：</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">工具</th>
+      <th>功能</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center">数据采集工装</td>
+      <td>双目深度估计算法迭代。</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">云平台</td>
+      <td>数据标注和管理、算法训练、模型转换等全栈的算法和数据管理平台。</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">双目深度估计算法可视化评测工具</td>
+      <td>评测双目深度估计算法量化指标，以及可视化分析指标误差情况。</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">标定工具</td>
+      <td>双目相机内参标定；相机和机器人底盘外参标定。</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">轨迹规划算法分析工具</td>
+      <td>可视化DWB轨迹规划算法的计算过程和结果，用于优化轨迹规划算法功能。</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">运行时latency统计工具</td>
+      <td>统计时间窗口内功能模块的latency，包括模块的输出帧率，输入、处理和输出的平均、最大和最小延迟等数据，用于识别和优化系统pipeline的latency瓶颈。</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">rviz hud</td>
+      <td>将机器人的关键行为和系统状态信息，以overlay的形式在rviz上渲染。需启动时带<code class="language-plaintext highlighter-rouge">run_rviz=True</code>（默认<code class="language-plaintext highlighter-rouge">run_foxglove=True</code>时不启动）；hud信息来源为<code class="language-plaintext highlighter-rouge">/tros_diagnostics</code>话题，Foxglove模式下可订阅该话题查看同等信息。</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">在线数据trigger &amp; recorder</td>
+      <td>用于路径规划时自动触发录制系统状态数据，通过离线回放数据定位问题，支持录制触发前的数据（影子模式）。</td>
+    </tr>
+    <tr>
+      <td style="text-align: center"><a href="#111-离线数据录制与回放vims_offline">离线录制/回放工具（ViMS_offline）</a></td>
+      <td>录制最小传感器源topic集合并导出硬件绑定静态TF；离线按profile选定模块组合回放，用于问题复现与算法评测。</td>
+    </tr>
+  </tbody>
+</table>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">rviz hud（左上区域）</th>
+      <th style="text-align: center">离线回放trigger自动录制的数据</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center"><img src="intro_images/intro_013.gif" height="250" /></td>
+      <td style="text-align: center"><img src="intro_images/intro_015.gif" height="250" /></td>
+    </tr>
+  </tbody>
+</table>
+
+<h3 id="18-资源占用">1.8 资源占用</h3>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">功能</th>
+      <th style="text-align: center">CPU占用（注1）</th>
+      <th style="text-align: center">BPU占用（%）</th>
+      <th style="text-align: center">MEM占用（注2）</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center">环境感知（注3）</td>
+      <td style="text-align: center">268</td>
+      <td style="text-align: center">49</td>
+      <td style="text-align: center">318 MB（4.5%）</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">VSLAM</td>
+      <td style="text-align: center">115</td>
+      <td style="text-align: center">0</td>
+      <td style="text-align: center">437 MB（6.1%）</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">规控</td>
+      <td style="text-align: center">107</td>
+      <td style="text-align: center">0</td>
+      <td style="text-align: center">117 MB（1.6%）</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">其他（注4）</td>
+      <td style="text-align: center">30</td>
+      <td style="text-align: center">——</td>
+      <td style="text-align: center">109 MB（1.4%）</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">总计</td>
+      <td style="text-align: center">520（65.0%）</td>
+      <td style="text-align: center">49</td>
+      <td style="text-align: center">981 MB（13.5%）</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>注1：X5总共8核CPU@1500MHz，总CPU为800%。</p>
+
+<p>注2：采用8G版本RDK X5，可用内存大小6.9GB（% 相对 6.9GB 计），<strong>地图面积 200㎡</strong>。统计进程的 RSS 数据，另整机系统占用（<code class="language-plaintext highlighter-rouge">free -m</code> used，含 kernel/桌面/工具）约 1429MB（20.7%）。</p>
+
+<p>注3：包含双目数据采集、双目深度估计算法、VIO、视觉语义障碍物识别算法和通用障碍物识别算法，<strong>图像采集频率6fps</strong>，gdc硬件resize。</p>
+
+<p>注4：包含自主探索（explore 15%）、状态监控（tros_stat_monitor 11%）、slam_relocalization_helper（4%）等功能。不包含 websocket、bridge、ros2launch 等工具进程（合计MEM占用约 194MB）。可视化开关影响板端进程组成：<code class="language-plaintext highlighter-rouge">run_rviz=True</code> 时板端额外运行 rviz2 进程，<code class="language-plaintext highlighter-rouge">run_foxglove=True</code>（默认）时板端运行 foxglove_bridge 进程。</p>
+
+<p>统计命令：</p>
+
+<ul>
+  <li>
+    <p>CPU占用： <code class="language-plaintext highlighter-rouge">ps -eo pcpu,pmem,rss,args</code>（逐进程）</p>
+  </li>
+  <li>
+    <p>BPU占用： <code class="language-plaintext highlighter-rouge">hrut_somstatus</code>（bpu0 ratio 列）</p>
+  </li>
+  <li>
+    <p>MEM占用： <code class="language-plaintext highlighter-rouge">ps -eo rss</code>（逐进程 RSS，KB/1024=MB）+ <code class="language-plaintext highlighter-rouge">free -m</code>（整机系统 used）</p>
+  </li>
+</ul>
+
+<h2 id="2-套件清单">2. 套件清单</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center"><a href="https://class.guyuehome.com/p/t_pc/goods_pc_detail/goods_detail/SPU_ENT_16652164516Tu5oIXjFa3Vo">OriginBot移动底盘</a></th>
+      <th style="text-align: center"><a href="https://archive.d-robotics.cc/TogetheROS/files/vision_mobile_solution/docs/moduls/d_robotics_rdk_RDK_stereo_camera_gs130wi_zh_v1_1.pdf">RDK Stereo Camera GS130WI</a></th>
+      <th style="text-align: center"><a href="https://developer.d-robotics.cc/rdkx5">RDK X5 8G</a></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center"><img src="images/originbot_controller_install.png" height="300" /></td>
+      <td style="text-align: center"><img src="images/cam_132gswi.png" height="300" /></td>
+      <td style="text-align: center"><img src="images/image_004.png" height="300" /></td>
+    </tr>
+  </tbody>
+</table>
+
+<blockquote>
+  <p>提示</p>
+  <ol>
+    <li>移动Solution的软件配置默认采用的是套件清单中设备，支持更换移动底盘和双目相机。</li>
+    <li>更换移动底盘方法参考<a href="#8-适配其他底盘">适配其他底盘</a>章节。</li>
+    <li>如果您没有移动底盘，仍然能够运行VSLAM（VIO和3D建图），具体方法参考<a href="#75-手持建图">手持建图</a>章节。</li>
+  </ol>
+
+</blockquote>
+
+<h2 id="3-安装硬件">3. 安装硬件</h2>
+
+<h3 id="31-rdk-x5上安装双目相机">3.1 RDK X5上安装双目相机</h3>
+
+<p>RDK Stereo Camera GS130WI 安装在RDK X5上的方法参考手册<a href="https://developer.d-robotics.cc/tros_doc/boxs/spatial/stereo_imu_cam?p=RDK+X5#42-%E7%A1%AC%E4%BB%B6%E8%BF%9E%E6%8E%A5">4.2. 硬件连接</a>章节介绍。</p>
+
+<h3 id="32-底盘上安装-rdk-x5">3.2 底盘上安装 RDK X5</h3>
+
+<p>参考OriginBot智能机器人开源套件的<a href="https://www.originbot.org/guide/hardware_setup.html#_9">安装处理器板卡</a>章节内容，将RDK X5安装在OriginBot底盘上。</p>
+
+<blockquote>
+  <p><strong>提示</strong> 
+给RDK X5供电的移动电源输出要求电压为5V，电流3A以上。</p>
+
+</blockquote>
+
+<p>双目相机和RDK X5安装到OriginBot底盘上的效果图：</p>
+
+<p><img src="images/originbot_cam70mm.jpg" width="300" /></p>
+
+<h4 id="安装到其他底盘">安装到其他底盘</h4>
+
+<p>参考本页面<a href="#8-适配其他底盘">适配其他底盘</a>章节。</p>
+
+<h2 id="4-软件配置">4. 软件配置</h2>
+
+<h3 id="41-系统和tros">4.1 系统和TROS</h3>
+
+<p>RDK X5已安装RDK OS系统镜像，已安装TROS并升级到最新版本。</p>
+<ul>
+  <li>系统烧录指引：如需重新烧录系统，请参考官方文档 <a href="https://developer.d-robotics.cc/rdk_x_doc/Quick_start/install_os/rdk_x5/system_burn?p=RDK+X5">全镜像烧录</a> 章节。</li>
+  <li>基础环境配置参考RDK<a href="https://developer.d-robotics.cc/rdk_x_doc/Quick_start/configuration_wizard">入门配置</a></li>
+  <li>安装和升级TROS参考<a href="https://developer.d-robotics.cc/tros_doc/Quick_start/install_tros">安装和升级TROS</a></li>
+</ul>
+
+<blockquote>
+  <p><strong>注意！请使用root用户名登录RDK X5。</strong></p>
+
+  <p><strong>SSH登录建议</strong> 建议PC使用Windows系统，并使用MobaXterm工具通过SSH连接RDK X5。</p>
+
+</blockquote>
+
+<p>移动Solution套件版本依赖的TROS版本对应关系如下：</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">移动Solution套件版本号</th>
+      <th style="text-align: center">TROS版本号</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center">V0.0.7</td>
+      <td style="text-align: center">2.5.2</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">V0.0.6</td>
+      <td style="text-align: center">2.5.2</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">V0.0.5</td>
+      <td style="text-align: center">2.5.2</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>移动Solution套件版本发布记录请查看<a href="#9-版本发布记录">版本发布记录</a>章节。查看版本方法参考<a href="#47-查看软件版本号">查看软件版本号</a>章节。</p>
+
+<p>查看当前TROS版本命令：<code class="language-plaintext highlighter-rouge">apt show tros-humble</code>，详细参考<a href="https://developer.d-robotics.cc/tros_doc/Quick_start/install_tros#%E6%9F%A5%E7%9C%8B%E5%BD%93%E5%89%8Dtrosb%E7%89%88%E6%9C%AC">查看当前TROS版本</a>。</p>
+
+<h3 id="42-环境配置">4.2 环境配置</h3>
+
+<h4 id="配置cpu为性能模式">配置CPU为性能模式</h4>
+
+<p>ViMS 的感知、SLAM 与导航均为计算密集型负载，CPU 若按负载动态调频，高负载阶段会因降频出现算力不足、帧率下降。将调度策略固定为 <code class="language-plaintext highlighter-rouge">performance</code> 使 CPU 始终运行在最高频率，保障建图与导航的实时性；命令写入 <code class="language-plaintext highlighter-rouge">~/.bashrc</code>，每次打开终端自动生效。</p>
+
+<p>终端下执行以下命令：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">echo</span> <span class="s2">"echo performance &gt; /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"</span> <span class="o">&gt;&gt;</span> ~/.bashrc 
+<span class="nb">echo</span> <span class="s2">"echo performance &gt; /sys/devices/system/cpu/cpufreq/policy0/scaling_governor"</span> <span class="o">&gt;&gt;</span> ~/.bashrc
+</code></pre></div></div>
+
+<h4 id="配置ros-domain-id">配置ROS Domain ID</h4>
+
+<p>ROS 2 按 Domain ID 划分通信域：只有 Domain ID 相同的节点才能互相发现与通信。配置后 PC 与开发板处于同一域内正常交互，并与同一场地的其他机器人相互隔离，避免话题串扰。PC 与开发板必须配置相同的 Domain ID（<code class="language-plaintext highlighter-rouge">42</code> 为示例值，取值范围 [0, 101]）。</p>
+
+<p>终端下执行以下命令：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># 使用命令export ROS_DOMAIN_ID=&lt;your_domain_id&gt;配置ROS Domain ID，其中&lt;your_domain_id&gt;的取值范围是[0, 101]</span>
+<span class="c"># 例如export ROS_DOMAIN_ID=42</span>
+<span class="c"># 将配置命令放在启动脚本中执行 </span>
+<span class="nb">echo</span> <span class="s2">"export ROS_DOMAIN_ID=42"</span> <span class="o">&gt;&gt;</span> ~/.bashrc
+</code></pre></div></div>
+
+<h4 id="使用cyclonedds">使用cyclonedds</h4>
+
+<p>将 ROS 2 的默认中间件（RMW）指定为 CycloneDDS。通信双方必须使用同一种 DDS 实现才能互相发现——ViMS 在开发板上按 CycloneDDS 验证部署（板端若落到默认 FastRTPS，会出现参数服务响应丢失、组件加载断链等问题），因此 PC 侧需与板端统一为 CycloneDDS。</p>
+
+<p>终端下执行以下命令，将配置命令放在启动脚本中执行，使每个终端生效：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">echo</span> <span class="s2">"export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp"</span> <span class="o">&gt;&gt;</span> ~/.bashrc
+</code></pre></div></div>
+
+<h4 id="关闭开发板wifi省电模式">关闭开发板WiFi省电模式</h4>
+
+<p>RDK X5 的 aic8800 WiFi 模块默认开启省电模式，会引入链路延迟抖动，长时间运行还可能触发路由器（AP）转发表异常，导致开发板与局域网内个别设备断连。进行SLAM建图、NFS挂载开发板文件系统等对链路稳定性敏感的操作前，建议关闭（软件省电标志会被 NetworkManager 每次联网重新打开，故需开机、联网两层配置）。</p>
+
+<p>在RDK X5上执行以下命令：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># ① 立即关闭软件省电</span>
+iw dev wlan0 <span class="nb">set </span>power_save off
+
+<span class="c"># ② 驱动级省电开关（重启后仍生效）</span>
+<span class="nb">printf</span> <span class="s2">"options aic8800_fdrv ps_on=N</span><span class="se">\n</span><span class="s2">"</span> <span class="o">&gt;</span> /etc/modprobe.d/aic8800-ps-off.conf
+
+<span class="c"># ③ 开机自动关闭软件省电</span>
+<span class="nb">printf</span> <span class="s2">"[Unit]</span><span class="se">\n</span><span class="s2">Description=Disable WiFi power saving</span><span class="se">\n</span><span class="s2">After=network.target</span><span class="se">\n\n</span><span class="s2">[Service]</span><span class="se">\n</span><span class="s2">Type=oneshot</span><span class="se">\n</span><span class="s2">ExecStart=/sbin/iw dev wlan0 set power_save off</span><span class="se">\n</span><span class="s2">RemainAfterExit=yes</span><span class="se">\n\n</span><span class="s2">[Install]</span><span class="se">\n</span><span class="s2">WantedBy=multi-user.target</span><span class="se">\n</span><span class="s2">"</span> <span class="o">&gt;</span> /etc/systemd/system/wifi-powersave-off.service
+systemctl daemon-reload <span class="o">&amp;&amp;</span> systemctl <span class="nb">enable </span>wifi-powersave-off.service
+
+<span class="c"># ④ NetworkManager 连接级省电（&lt;connection&gt; 为连接名，通过 nmcli device 查询）</span>
+nmcli connection modify &lt;connection&gt; 802-11-wireless.powersave 2
+</code></pre></div></div>
+
+<p>验证当前省电状态（前一条应输出 <code class="language-plaintext highlighter-rouge">Power save: off</code>，后一条应输出 <code class="language-plaintext highlighter-rouge">N</code>）：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>iw dev wlan0 get power_save
+<span class="nb">cat</span> /sys/module/aic8800_fdrv/parameters/ps_on
+</code></pre></div></div>
+
+<blockquote>
+  <p><strong>提示</strong></p>
+  <ol>
+    <li>上述配置重启后自动保持，无需重复执行；若曾通过 <code class="language-plaintext highlighter-rouge">ifconfig wlan0 down/up</code> 等绕过 NetworkManager 的方式重连WiFi，需补执行一次 <code class="language-plaintext highlighter-rouge">iw dev wlan0 set power_save off</code>。</li>
+    <li>关闭省电约增加零点几瓦功耗，电池供电的移动场景需自行权衡；<code class="language-plaintext highlighter-rouge">iw</code> 位于 <code class="language-plaintext highlighter-rouge">/sbin/iw</code>。</li>
+  </ol>
+</blockquote>
+
+<h3 id="43-安装依赖">4.3 安装依赖</h3>
+
+<h4 id="安装ros功能包">安装ROS功能包</h4>
+
+<p>在RDK X5上执行如下命令，安装必要的软件:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>apt update 
+apt upgrade <span class="nt">-y</span> 
+apt <span class="nb">install </span>ros-dev-tools ros-humble-cyclonedds<span class="k">*</span> ros-humble-rmw-cyclonedds<span class="k">*</span> ros-humble-rviz<span class="k">*</span> ros-humble-rtabmap<span class="k">*</span> ros-humble-octomap-rviz-plugins ros-humble-teleop-twist-keyboard ros-humble-nav<span class="k">*</span> ros-humble-robot-localization ros-humble-foxglove-bridge <span class="nt">-y</span>  
+</code></pre></div></div>
+
+<blockquote>
+  <p><strong>提示</strong></p>
+  <ol>
+    <li>如遇到执行apt命令速度慢的问题，可以尝试使用社区中广受好评的第三方ROS安装工具，例如“小鱼的一键安装系列”（FishROS）。这些工具通常会处理好软件源配置、依赖安装等繁琐步骤。</li>
+    <li>例如使用“小鱼的一键安装系列”更新软件源命令：wget http://fishros.com/install -O fishros &amp;&amp; bash fishros，选择[5] 一键配置:系统源，后续根据提示进行选择。</li>
+    <li>配置完成后如果遇到apt安装ROS2包失败，请更新ros签名：sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o /usr/share/keyrings/ros-archive-keyring.gpg。</li>
+  </ol>
+
+</blockquote>
+
+<h4 id="安装yq">安装yq</h4>
+
+<p>安装yq，用于处理 YAML 的命令行工具。</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>wget https://github.com/mikefarah/yq/releases/latest/download/yq_linux_arm64 <span class="nt">-O</span> /usr/local/bin/yq 
+<span class="nb">chmod</span> +x /usr/local/bin/yq 
+yq <span class="nt">--version</span>
+</code></pre></div></div>
+
+<h3 id="44-安装移动solution">4.4 安装移动Solution</h3>
+
+<p>下载移动Solution安装包后，请先校验安装包完整性（基于官方发布的 SHA-256 校验和，检测下载不完整或被篡改），校验通过后再解压到 <code class="language-plaintext highlighter-rouge">/userdata/vims/install</code>。</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">mkdir</span> /userdata/vims
+<span class="nb">mkdir</span> /userdata/rtabmap
+<span class="nb">cd</span> /userdata/vims
+
+<span class="c"># 1) 先取官方基准校验和（KB 级小文件，不必下整包）</span>
+wget https://archive.d-robotics.cc/TogetheROS/files/vision_mobile_solution/install-vims-v0.0.7.tar.gz.sha256
+
+<span class="c"># 2) 下载安装包</span>
+wget https://archive.d-robotics.cc/TogetheROS/files/vision_mobile_solution/install-vims-v0.0.7.tar.gz
+
+<span class="c"># 3) 校验完整性：输出 "install-vims-v0.0.7.tar.gz: OK" 即通过；FAILED 则删除后重新下载</span>
+<span class="nb">sha256sum</span> <span class="nt">-c</span> install-vims-v0.0.7.tar.gz.sha256
+
+<span class="c"># 4) 校验通过后再解压（解压到 /userdata/vims/install）</span>
+<span class="nb">tar</span> <span class="nt">-zxvf</span> /userdata/vims/install-vims-v0.0.7.tar.gz <span class="nt">-C</span> /userdata/vims
+</code></pre></div></div>
+
+<h3 id="45-配置相机">4.5 配置相机</h3>
+
+<h4 id="更新驱动">更新驱动</h4>
+
+<p>基于<strong>RDK X5 3.5.0</strong>版本系统，使用以下3个安装包更新驱动（拷贝到X5后使用dpkg -i hobot-*安装）。</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>wget https://archive.d-robotics.cc/TogetheROS/files/vision_mobile_solution/deb/hobot-kernel-headers_3.0.4-20260514041655_arm64.deb
+wget https://archive.d-robotics.cc/TogetheROS/files/vision_mobile_solution/deb/hobot-boot_3.1.0-20260514041708_arm64.deb
+wget https://archive.d-robotics.cc/TogetheROS/files/vision_mobile_solution/deb/hobot-dtb_3.0.8-20260514041655_arm64.deb
+<span class="nb">sudo </span>dpkg <span class="nt">-i</span> hobot-kernel-headers_3.0.4-20260514041655_arm64.deb hobot-boot_3.1.0-20260514041708_arm64.deb hobot-dtb_3.0.8-20260514041655_arm64.deb
+</code></pre></div></div>
+
+<h4 id="连接硬件">连接硬件</h4>
+
+<p>参考<a href="https://developer.d-robotics.cc/tros_doc/boxs/spatial/stereo_imu_cam?p=RDK+X5#42-%E7%A1%AC%E4%BB%B6%E8%BF%9E%E6%8E%A5">4.2. 硬件连接</a>。</p>
+
+<h4 id="配置软件">配置软件</h4>
+
+<p>参考<a href="https://developer.d-robotics.cc/tros_doc/boxs/spatial/stereo_imu_cam?p=RDK+X5#43-rdk-x5-%E9%85%8D%E7%BD%AE">RDK X5配置</a>。</p>
+
+<h3 id="46-配置生效">4.6 配置生效</h3>
+
+<p>reboot重启RDK X5，使配置生效。</p>
+
+<h3 id="47-查看软件版本号">4.7 查看软件版本号</h3>
+
+<p>软件安装完成后，RDK X5终端输入如下命令，查看套件版本号：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
+<span class="nb">source</span> /userdata/vims/install/local_setup.bash
+<span class="nb">grep</span> <span class="s2">"&lt;version&gt;"</span> <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/package.xml
+</code></pre></div></div>
+
+<p>输出如下信息（以0.0.1版本为例）：</p>
+
+<p><img src="images/image_012.png" width="600" /></p>
+
+<h3 id="48-使用-foxglove-展示">4.8 使用 Foxglove 展示</h3>
+
+<p>Foxglove 是面向机器人开发者的数据平台，帮助开发者在整个数据生命周期中快速构建、监控和改进机器人，支持机器人数据的采集、排查、调试和回放分析。</p>
+
+<p>本章节介绍如何配置和使用Foxglove，详细的配置和使用说明请参考 <a href="https://foxglove.dev/">Foxglove 官网</a> 和 <a href="https://docs.foxglove.dev/">官方使用文档</a>。</p>
+
+<ol>
+  <li>
+    <p>PC 浏览器（chrome/firefox/edge）输入 (https://foxglove.dev/studio) ， 进入 foxglove 官网（除了在浏览器上展示，也可以下载 Foxglove 桌面版）：</p>
+
+    <p><img src="images/foxglove_guide_1.png" width="800" /></p>
+  </li>
+  <li>
+    <p>首次使用需要注册，可使用谷歌账号或第三方邮箱进行注册：</p>
+
+    <p><img src="images/foxglove_guide_11.png" width="800" /></p>
+  </li>
+  <li>
+    <p>从RDK上移动solution的安装路径中下载 foxglove layout 配置文件，并参考Foxglove使用文档将配置导入到foxglove studio。</p>
+
+    <p>foxglove layout 配置文件在RDK上的位置：</p>
+
+    <div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
+<span class="nb">source</span> /userdata/vims/install/local_setup.bash
+<span class="nb">ls</span> <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/vims-foxglove-layout.json
+</code></pre></div>    </div>
+
+    <p>配置导入方法（右上角下拉菜单）：</p>
+
+    <p><img src="images/foxglove_guide_import_layout.png" width="400" /></p>
+  </li>
+  <li>
+    <p>RDK X5上运行如下命令，启动foxglove bridge（若已启动solution，foxglove bridge会随栈自动启动，请跳过本步——重复启动会因8765端口被占用而失败）：</p>
+
+    <div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
+<span class="nb">source</span> /userdata/vims/install/local_setup.bash
+ros2 run foxglove_bridge foxglove_bridge
+</code></pre></div>    </div>
+  </li>
+  <li>
+    <p>PC端foxglove studio连接RDK（其中192.168.66.191为RDK X5的IP地址，使用时请替换为实际IP地址）：</p>
+
+    <p><img src="images/foxglove-pc-openning.png" width="800" /></p>
+  </li>
+</ol>
+
+<p>连接成功后，RDK X5运行foxglove bridge的终端会输出<code class="language-plaintext highlighter-rouge">publishing connection graph</code>日志信息。</p>
+
+<blockquote>
+  <p><strong>提示</strong></p>
+  <ul>
+    <li>移动solution支持使用rviz和foxglove进行数据可视化，启动时使用<code class="language-plaintext highlighter-rouge">run_rviz</code>和<code class="language-plaintext highlighter-rouge">run_foxglove</code>参数进行开关。<code class="language-plaintext highlighter-rouge">params.yaml</code>中默认<code class="language-plaintext highlighter-rouge">run_rviz=False run_foxglove=True</code>，即默认使用Foxglove并自动启动foxglove bridge。</li>
+    <li>例如启动时<code class="language-plaintext highlighter-rouge">run_rviz=False run_foxglove=True</code>表示使用foxglove进行数据可视化，将会自动启动 foxglove bridge 。<code class="language-plaintext highlighter-rouge">run_rviz=True run_foxglove=False</code>表示使用rviz进行数据可视化（本手册各示例命令均按此方式显式指定）。</li>
+    <li>单独调试rviz显示配置的方法，参考FAQ「只启动rviz」章节。</li>
+  </ul>
+
+</blockquote>
+
+<h2 id="5-基础功能测试">5. 基础功能测试</h2>
+
+<p>测试双目数据采集、深度估计、双目视野遮挡检查与底盘驱动。</p>
+
+<h3 id="51-双目数据采集和深度估计">5.1 双目数据采集和深度估计</h3>
+
+<p>安装完成双目相机后，RDK X5上运行如下命令，启动双目数据采集和深度估计：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
+<span class="nb">source</span> /userdata/vims/install/local_setup.bash 
+ros2 launch hobot_stereonet stereonet_model_web_visual_component_v2.4_int16_uncertainty.launch.py mipi_image_width:<span class="o">=</span>640 mipi_image_height:<span class="o">=</span>352 mipi_rotation:<span class="o">=</span>0.0 mipi_cal_alpha:<span class="o">=</span>0.0 need_rectify:<span class="o">=</span>False mipi_image_framerate:<span class="o">=</span>20.0
+</code></pre></div></div>
+
+<p>启动成功后，运行终端输出帧率统计信息（左下图）。PC端打开网页浏览器查看左目RGB图和深度图（右下图），在浏览器输入 <code class="language-plaintext highlighter-rouge">http://ip:8000</code> (图中IP为RDK的WIFI IP地址，例如192.168.1.100)。</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">运行终端输出的帧率统计信息</th>
+      <th style="text-align: center">PC端网页浏览器查看左目RGB图（上）和深度图（下）</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center"><img src="images/image_019.png" height="200" /></td>
+      <td style="text-align: center"><img src="images/image_020.png" height="200" /></td>
+    </tr>
+  </tbody>
+</table>
+
+<p>如果启动失败，请参考<a href="https://developer.d-robotics.cc/tros_doc/boxs/spatial/hobot_stereonet?p=RDK+X5">双目深度算法使用手册</a>排查问题。</p>
+
+<blockquote>
+  <p><strong>如何验证双目相机的左右目是否连接正确</strong> 
+当相机的左右目接反时，程序能够正常运行，但是会导致深度估计错误。
+遮住相机的左目，如果网页浏览器上显示的RGB图被遮挡，说明左右目接线正确。正确接线时，遮住左目图的现象如下：</p>
+
+</blockquote>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">遮住左目相机</th>
+      <th style="text-align: center">网页浏览器上显示的RGB图被遮挡</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center"><img src="images/image_021.jpg" height="300" /></td>
+      <td style="text-align: center"><img src="images/image_022.png" height="300" /></td>
+    </tr>
+  </tbody>
+</table>
+
+<h3 id="52-双目视野遮挡检查">5.2 双目视野遮挡检查</h3>
+
+<p>检查相机安装后机器人本体是否遮挡双目视野：若本体进入相机视野，图像边缘会拍摄到机器人本体，影响VIO算法效果。</p>
+
+<p>安装完成双目相机后，RDK X5上运行如下命令，启动双目图像采集与网页显示（仅采集图像，无需启动深度估计）：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
+<span class="nb">source</span> /userdata/vims/install/local_setup.bash
+ros2 launch mipi_cam mipi_cam_dual_channel_websocket.launch.py mipi_gdc_enable:<span class="o">=</span>False mipi_image_width:<span class="o">=</span>544 mipi_image_height:<span class="o">=</span>640
+</code></pre></div></div>
+
+<p>启动成功后，PC端打开网页浏览器输入 <code class="language-plaintext highlighter-rouge">http://ip:8000</code>（IP为RDK的WIFI IP地址，例如192.168.1.100），查看左右目拼接图像。</p>
+
+<p><img src="images/web_stereo_raw.png" width="800" /></p>
+
+<p>检查拼接图像的边缘与四角是否出现机器人本体（如底盘、线束、安装结构件）：</p>
+<ul>
+  <li>未出现本体：相机安装无视野遮挡，检查通过；</li>
+  <li>出现本体：调整相机安装位置或角度后重新检查。</li>
+</ul>
+
+<h3 id="53-底盘驱动测试">5.3 底盘驱动测试</h3>
+
+<p>检查底盘驱动与运动控制链路：键盘发送的速度指令能正确驱动机器人直行与转向，确认底盘硬件连接与软件安装正常。</p>
+
+<p>RDK X5上运行如下命令，启动底盘驱动：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
+<span class="nb">source</span> /userdata/vims/install/local_setup.bash
+ros2 launch originbot_base originbot.launch.py
+</code></pre></div></div>
+
+<p>打开RDK X5新的终端，运行如下命令，启动键盘控制功能包：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
+ros2 run teleop_twist_keyboard teleop_twist_keyboard
+</code></pre></div></div>
+
+<p><strong>测试</strong></p>
+
+<p>按键盘控制键发送指令（<code class="language-plaintext highlighter-rouge">i</code>=前进、<code class="language-plaintext highlighter-rouge">,</code>=后退、<code class="language-plaintext highlighter-rouge">j</code>=原地左转、<code class="language-plaintext highlighter-rouge">l</code>=原地右转），检查机器人运动是否与指令一致：</p>
+<ul>
+  <li>前进/后退：机器人沿直线平稳移动，方向与指令一致；</li>
+  <li>左转/右转：机器人原地旋转，转向与指令一致。</li>
+</ul>
+
+<p>机器人按指令正确直行与左右旋转，说明底盘驱动测试通过；若无响应或运动方向异常，参考<a href="#8-适配其他底盘">8. 适配其他底盘</a>章节检查硬件连接与底盘适配。</p>
+
+<h2 id="6-外参标定">6. 外参标定</h2>
+
+<p>以下两种情况下，需要重新执行标定：
+首次使用安装包，或者重新更新了安装包。
+双目相机安装位置发生变化时。</p>
+
+<h3 id="61-相机和底盘外参标定粗标定">6.1 相机和底盘外参标定（粗标定）</h3>
+
+<p>本章节介绍不依赖标定治具的情况下，实现相机和底盘之间x, y, z, roll, pitch外参的快速粗标定。
+此方法无法标定yaw角，如果相机和底盘之间yaw角较大，或者对标定精度有极高要求，请参考<a href="guides/calibration.html">相机和底盘外参标定（高精度标定）</a>进行标定。</p>
+
+<p>简单、快速的粗标定能够满足基本使用需求，建议采用此标定方法。</p>
+
+<h4 id="标定平移向量xy">标定平移向量XY</h4>
+<p>使用尺子测量相机左目和底盘base_footprint之间的XY偏移（右手坐标系，X为机器人朝向的正前方，Y向左，Z向上）。
+标定参数说明和标定方法，及其和配置参数的对应关系，示例工装的标定结果如下表：</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">标定参数</th>
+      <th style="text-align: center">说明</th>
+      <th style="text-align: center">配置参数</th>
+      <th style="text-align: center">标定结果</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center">X偏移</td>
+      <td style="text-align: center">双目相机左目相对于底盘两个轮子连线，X方向的偏移</td>
+      <td style="text-align: center">robot_to_camera_x</td>
+      <td style="text-align: center">0.105m</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">Y偏移</td>
+      <td style="text-align: center">双目相机左目相对于底盘两个轮子连线的中心点，Y方向的偏移</td>
+      <td style="text-align: center">robot_to_camera_y</td>
+      <td style="text-align: center">0.018m</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><img src="images/originbot_cam70mm.jpg" width="300" /></p>
+
+<p>修改配置文件中calibration的参数，设置平移向量：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># 打开配置文件</span>
+<span class="nb">source</span> /opt/tros/humble/local_setup.bash
+<span class="nb">source</span> /userdata/vims/install/local_setup.bash 
+vi <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml
+<span class="c"># 使用标定结果设置 robot_to_camera_x  robot_to_camera_y</span>
+</code></pre></div></div>
+
+<h4 id="标定旋转矩阵和平移向量z">标定旋转矩阵和平移向量Z</h4>
+
+<p><strong>准备环境</strong></p>
+
+<p>将机器放置在平整地面上，前方1m范围内，左边、右边0.5m范围内没有任何障碍物。</p>
+
+<h4 id="启动标定程序">启动标定程序</h4>
+
+<p>打开RDK终端，启动环境感知：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
+<span class="nb">source</span> /userdata/vims/install/local_setup.bash 
+<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="nv">stereonet_pub_web</span><span class="o">=</span>True <span class="nv">run_perc</span><span class="o">=</span>False <span class="nv">run_slam</span><span class="o">=</span>False <span class="nv">run_nav</span><span class="o">=</span>False <span class="nv">run_explore</span><span class="o">=</span>False <span class="nv">run_mask_depth</span><span class="o">=</span>False <span class="nv">pcl_process_mode</span><span class="o">=</span>1 <span class="nv">pcl_in_pcl_frame_id</span><span class="o">=</span>camera_link <span class="nv">pcl_out_pcl_frame_id</span><span class="o">=</span>camera_link <span class="nv">pcl_filter_max_x</span><span class="o">=</span>1.0 <span class="nv">pcl_filter_max_y</span><span class="o">=</span>0.5 <span class="nv">pcl_filter_min_y</span><span class="o">=</span><span class="nt">-0</span>.5 <span class="nv">pcl_filter_min_z</span><span class="o">=</span><span class="nt">-1</span>.0 <span class="nv">max_obstacle_height</span><span class="o">=</span>2.0 <span class="nv">run_rviz</span><span class="o">=</span>True <span class="nv">run_foxglove</span><span class="o">=</span>False bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
+</code></pre></div></div>
+
+<p>此时PC打开WEB浏览器（chrome/firefox/edge）输入 http://IP:8000（IP为RDK IP地址），能够查看到相机画面。
+RVIZ上，将坐标系设置为base_footprint，勾选PclObstacle，移动底盘，确保rviz上渲染的点云是平面。</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">WEB可视化</th>
+      <th style="text-align: center">RVIZ可视化</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center"><img src="images/image_026.png" height="200" /></td>
+      <td style="text-align: center"><img src="images/image_027.png" height="200" /></td>
+    </tr>
+  </tbody>
+</table>
+
+<h4 id="更新标定参数">更新标定参数</h4>
+<p>RDK终端将会打印如下标定结果信息：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="o">[</span>tros_container-2] <span class="o">[</span>WARN] <span class="o">[</span>1776682622.617492624] <span class="o">[</span>pcl_filter]: Sensor Roll: 0.014, 0.792°, Pitch: 0.133, 7.622°, Camera Height: 0.146 m 
+<span class="o">[</span>tros_container-2] <span class="o">[</span>WARN] <span class="o">[</span>1776682622.617754583] <span class="o">[</span>pcl_filter]: You can <span class="nb">set </span>tf with cmd: <span class="s1">'run tf2_ros static_transform_publisher --roll -0.014 --pitch -0.133 --x 0.0 --y 0.0 --z 0.146 --frame-id base_footprint --child-frame-id camera_link'</span>
+</code></pre></div></div>
+
+<p>说明标定出来的相机距离地面高度（Camera Height）为0.146 m。</p>
+
+<ul>
+  <li>
+    <p><strong>方法一（动态生效）</strong>：可直接在终端中执行上述 <code class="language-plaintext highlighter-rouge">run tf2_ros static_transform_publisher</code> 命令，标定参数将立即生效。该方式适用于临时调试，重启后失效。</p>
+  </li>
+  <li>
+    <p><strong>方法二（永久生效）</strong>：修改配置文件中calibration的参数，使用log中run tf2_ros static_transform_publisher提示的<code class="language-plaintext highlighter-rouge">--roll</code>和<code class="language-plaintext highlighter-rouge">--pitch</code>设置旋转矩阵，使用Camera Height（<code class="language-plaintext highlighter-rouge">--z</code>）设置robot_to_camera_z：</p>
+  </li>
+</ul>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># 打开配置文件</span>
+<span class="nb">source</span> /opt/tros/humble/local_setup.bash
+<span class="nb">source</span> /userdata/vims/install/local_setup.bash 
+vi <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml
+<span class="c"># 使用标定结果中的 --roll 和 --pitch 设置 robot_to_camera_roll robot_to_camera_pitch</span>
+<span class="c"># 使用Camera Height（--z）设置robot_to_camera_z</span>
+</code></pre></div></div>
+
+<h4 id="使用验证标定参数">使用（验证）标定参数</h4>
+<p>停止终端下的程序，将机器放置在平整地面上，前方1m范围内，左边、右边0.5m范围内没有任何障碍物。运行如下命令：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
+<span class="nb">source</span> /userdata/vims/install/local_setup.bash 
+<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="nv">stereonet_pub_web</span><span class="o">=</span>True <span class="nv">pcl_en_debug</span><span class="o">=</span>True <span class="nv">run_perc</span><span class="o">=</span>False <span class="nv">run_slam</span><span class="o">=</span>False <span class="nv">run_nav</span><span class="o">=</span>False <span class="nv">run_explore</span><span class="o">=</span>False <span class="nv">run_mask_depth</span><span class="o">=</span>False <span class="nv">pcl_filter_max_y</span><span class="o">=</span>0.5 <span class="nv">pcl_filter_min_y</span><span class="o">=</span><span class="nt">-0</span>.5 <span class="nv">run_rviz</span><span class="o">=</span>True <span class="nv">run_foxglove</span><span class="o">=</span>False bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
+</code></pre></div></div>
+
+<p>终端输出如下log，说明标定正确：</p>
+
+<p><img src="images/image_028.png" width="600" /></p>
+
+<p>RVIZ上，将坐标系设置为base_link/base_footprint，勾选PclObstacle。在机器人前方摆放障碍物，可以看到识别出的方盒和水瓶两种障碍物的点云：</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">WEB可视化</th>
+      <th style="text-align: center">RVIZ可视化</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center"><img src="images/image_029.png" height="200" /></td>
+      <td style="text-align: center"><img src="images/image_030.png" height="200" /></td>
+    </tr>
+  </tbody>
+</table>
+
+<h3 id="62-底盘高度标定">6.2 底盘高度标定</h3>
+<p>通过标定，得到底盘的高度，用于过滤高于底盘的障碍物，使机器人能够从高于底盘的障碍物下方通过（例如从桌子下面穿过）。不同工装对应的参数不同。</p>
+
+<p><strong>开始标定</strong></p>
+
+<p>底盘安装完成后，使用尺子测量底盘最上方和地面之间的高度。例如对于如下图工装，测量出来的底盘高度为0.22m。为了使机器人能够顺利从高于底盘的障碍物下方通过，选取0.25m作为底盘高度。</p>
+
+<p><img src="images/image_031.jpg" width="400" /></p>
+
+<p>标定出来的参数用于设置配置文件中参数：rtabmap_Grid_MaxObstacleHeight:=”‘0.25’” max_obstacle_height:=0.25。</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># 打开配置文件</span>
+<span class="nb">source</span> /opt/tros/humble/local_setup.bash
+<span class="nb">source</span> /userdata/vims/install/local_setup.bash 
+vi <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml
+<span class="c"># 使用标定结果设置 rtabmap_Grid_MaxObstacleHeight max_obstacle_height</span>
+</code></pre></div></div>
+
+<h4 id="使用验证标定参数-1">使用（验证）标定参数</h4>
+<p>在机器人正前方，摆放不同高度障碍物，用于验证标定结果。
+打开RDK X5终端，运行如下命令，包含环境感知，和rviz可视化：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
+<span class="nb">source</span> /userdata/vims/install/local_setup.bash
+<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="nv">stereonet_pub_web</span><span class="o">=</span>True <span class="nv">run_nav</span><span class="o">=</span>False <span class="nv">run_explore</span><span class="o">=</span>False <span class="nv">rtabmap_Grid_3D</span><span class="o">=</span><span class="s2">"'true'"</span> <span class="nv">run_rviz</span><span class="o">=</span>True <span class="nv">run_foxglove</span><span class="o">=</span>False bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
+</code></pre></div></div>
+
+<p>RVIZ上打开障碍物点云的渲染，如下图：</p>
+
+<p><img src="images/image_033.png" height="200" /></p>
+
+<p>其中障碍物1离地高度0.18m（低于阈值0.25m），障碍物3离地高度0.27m（高于阈值0.25m）。可以看到地图只有障碍物1的渲染，无障碍物3，说明标定参数生效。</p>
+
+<h2 id="7-应用示例">7. 应用示例</h2>
+
+<p>本章节介绍使用移动底盘运行VSLAM、导航和避障等示例的方法。</p>
+
+<p>如果您没有移动底盘，仍然能够运行VSLAM（VIO和3D建图）示例，具体方法参考<a href="#75-手持建图">手持建图</a>章节。</p>
+
+<h3 id="71-checklist">7.1 Checklist</h3>
+
+<p>运行应用示例前，请先检查是否已经完成必要的基础配置项，并已更新到配置文件：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml
+</code></pre></div></div>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">基础配置项</th>
+      <th style="text-align: center">参数</th>
+      <th style="text-align: center">配置方法</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center">相机和底盘外参</td>
+      <td style="text-align: center">robot_to_camera_x <br /> robot_to_camera_y <br /> robot_to_camera_z <br /> robot_to_camera_roll <br /> robot_to_camera_pitch</td>
+      <td style="text-align: center"><a href="#61-相机和底盘外参标定粗标定">相机和底盘外参标定</a>章节</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">底盘高度</td>
+      <td style="text-align: center">rtabmap_Grid_MaxObstacleHeight <br /> max_obstacle_height</td>
+      <td style="text-align: center"><a href="#62-底盘高度标定">底盘高度标定</a>章节</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">验证标定参数</td>
+      <td style="text-align: center">——</td>
+      <td style="text-align: center"><a href="#61-相机和底盘外参标定粗标定">相机和底盘外参标定</a>章节中【使用（验证）标定参数】小节</td>
+    </tr>
+  </tbody>
+</table>
+
+<blockquote>
+  <p><strong>提示：</strong> 
+如未使用套件默认的硬件，即存在如下任意一种情况，请完成下面表格中的<strong>额外配置项</strong>。</p>
+  <ol>
+    <li>未使用 OriginBot 底盘</li>
+    <li>未使用 RDK Stereo Camera GS130WI（70mm 基线(带IMU)双目相机）</li>
+    <li>未使用 VIO （vio模式），使用轮式里程计（wheel模式）</li>
+  </ol>
+
+</blockquote>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">额外配置项</th>
+      <th style="text-align: center">参数</th>
+      <th style="text-align: center">配置方法</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center">底盘类型</td>
+      <td style="text-align: center">robot_base</td>
+      <td style="text-align: center">根据机器人底盘类型选择</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">相机参数</td>
+      <td style="text-align: center">mipi_rotation</td>
+      <td style="text-align: center">RDK Stereo Camera GS130WI（70mm 基线(带IMU)双目相机）设置为0.0，80mm基线（不带IMU）双目相机设置为90.0</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">里程计类型</td>
+      <td style="text-align: center">odom_type</td>
+      <td style="text-align: center">wheel/vio</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">运动类型</td>
+      <td style="text-align: center">rtabmap_Reg_Force3DoF</td>
+      <td style="text-align: center">vio 模式设置 False，wheel 模式选择 True</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">运动类型</td>
+      <td style="text-align: center">rtabmap_Mem_UseOdomGravity</td>
+      <td style="text-align: center">vio 模式设置 True，wheel 模式选择 False</td>
+    </tr>
+  </tbody>
+</table>
+
+<blockquote>
+  <p><strong>提示：</strong>
+如需了解更详细的常用模式配置说明，请参考 <a href="faq.html">FAQ - 常用模式配置</a>。</p>
+</blockquote>
+
+<blockquote>
+  <p><strong>注意：</strong></p>
+  <ol>
+    <li>基于点云的通用障碍物识别算法，默认开启了自适应阈值（<code class="language-plaintext highlighter-rouge">params.yaml</code>配置文件中的<code class="language-plaintext highlighter-rouge">en_pcl_filter_min_z_auto_adjust</code>配置项），即启动时自动计算并更新阈值。</li>
+    <li>启动时要求机器放置在<strong>平整、无反光</strong>地面上，地面上可以存在障碍物，但是机器人正前方[0.3米, 1.0米]范围内至少存在一块15cm*15cm的无障碍物区域。</li>
+  </ol>
+
+</blockquote>
+
+<h3 id="72-双目视觉里程计vio">7.2 双目视觉里程计（VIO）</h3>
+<p>本章节介绍如何启动双目视觉里程计，并可视化机器人的移动轨迹。</p>
+
+<h4 id="启动vio">启动VIO</h4>
+
+<p>打开RDK X5终端，运行如下命令，包含双目深度估计，VIO，rviz可视化：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
+<span class="nb">source</span> /userdata/vims/install/local_setup.bash
+<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="nv">odom_type</span><span class="o">=</span>vio <span class="nv">stereonet_pub_web</span><span class="o">=</span>True <span class="nv">run_pcl2grid</span><span class="o">=</span>False <span class="nv">run_rviz</span><span class="o">=</span>True <span class="nv">run_foxglove</span><span class="o">=</span>False <span class="nv">run_perc</span><span class="o">=</span>False <span class="nv">run_slam</span><span class="o">=</span>False <span class="nv">run_nav</span><span class="o">=</span>False <span class="nv">run_explore</span><span class="o">=</span>False <span class="nv">run_mask_depth</span><span class="o">=</span>False bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
+</code></pre></div></div>
+
+<h4 id="配置rviz">配置RVIZ</h4>
+<p>RVIZ上，将坐标系设置为base_link，勾选traj_odom，并选择topic为/drobotics_vio/pathimu。</p>
+
+<p><img src="images/image_035.png" width="400" /></p>
+
+<h4 id="启动键盘控制">启动键盘控制</h4>
+<p>打开RDK X5终端，运行如下命令，启动键盘控制功能包，用于使用键盘控制机器人移动：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
+ros2 run teleop_twist_keyboard teleop_twist_keyboard
+</code></pre></div></div>
+
+<p><strong>测试</strong></p>
+
+<p>使用键盘控制机器人移动，rviz上将会渲染机器人移动轨迹：</p>
+
+<p><img src="images/image_036.png" width="600" /></p>
+
+<h3 id="73-vslam建图">7.3 VSLAM建图</h3>
+
+<p>本章节介绍如何使用VSLAM生成用于导航的2D地图。</p>
+
+<h4 id="启动solution">启动solution</h4>
+
+<p>打开RDK X5终端，运行如下命令，包含环境感知，VSLAM，导航，自主探索建图，rviz可视化：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
+<span class="nb">source</span> /userdata/vims/install/local_setup.bash
+<span class="nb">mkdir</span> <span class="nt">-p</span> /userdata/rtabmap/ 
+<span class="c"># 删除地图文件</span>
+<span class="nb">rm</span> /userdata/rtabmap/office.db<span class="k">*</span>
+<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="nv">run_rviz</span><span class="o">=</span>True <span class="nv">run_foxglove</span><span class="o">=</span>False bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
+</code></pre></div></div>
+
+<blockquote>
+  <p><strong>提示</strong></p>
+  <ol>
+    <li>当Rviz上渲染出地图，并且Exploration状态为IDLE时，表示启动完成，可以开始启动自主探索建图。</li>
+    <li>建图过程中，rviz上（下图）会渲染地图面积（map known area）和未闭合轨迹长度（unlc traj）。</li>
+    <li>默认不主动回环（en_search_loop_closure 为 False），回环依赖建图过程中自然发生。如需开启”未闭合轨迹超过 search_loop_closure_thr 米时自动暂停自主探索，控制机器人回到已建图区域使其发生回环”，将 params.yaml 中的 en_search_loop_closure 设为 True。</li>
+    <li>发生回环后，rviz上将会刷新回环发生时刻，以及轨迹长度。完成建图后，如发现地图存在偏移或者其他明显错误，需要通过导航或者手动控制机器人到错误地图处更新地图。</li>
+    <li>默认关闭3D建图，启动建图时使用参数打开：rtabmap_Grid_3D=”‘true’“。开启3D建图将会导致回环检测速度显著变慢，请根据实际需求选择是否开启3D建图。</li>
+  </ol>
+
+</blockquote>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">启动完成后rviz端的渲染</th>
+      <th style="text-align: center">自主探索建图中rviz端的渲染</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center"><img src="images/image_040.png" height="300" /></td>
+      <td style="text-align: center"><img src="images/image_041.png" height="300" /></td>
+    </tr>
+  </tbody>
+</table>
+
+<h4 id="配置rviz-1">配置RVIZ</h4>
+
+<p>RVIZ上，将坐标系设置为map。</p>
+
+<h4 id="自主探索建图">自主探索建图</h4>
+
+<p>在RVIZ上启动自主探索建图：</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">rviz自主探索建图按键说明</th>
+      <th style="text-align: center">自主探索建图过程</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center"><img src="images/image_042.png" height="300" /></td>
+      <td style="text-align: center"><img src="images/image_043.gif" height="300" /></td>
+    </tr>
+  </tbody>
+</table>
+
+<blockquote>
+  <p>提示</p>
+  <ol>
+    <li>自主探索建图过程中，选择Pause（暂停）按键将会暂停探索，并将本次探索目标位置加入灰名单，选择Resume（继续）按键将会选择一个新的目标位置进行探索。</li>
+    <li>当所有目标都探索完成后，将会清除灰名单中的目标。</li>
+    <li>自主探索建图过程中，如果需要跳过当前探索目标，可以使用Pause（暂停）功能。</li>
+  </ol>
+
+</blockquote>
+
+<h4 id="手动控制建图">手动控制建图</h4>
+
+<p>打开终端，启动键盘控制功能包，使用键盘控制机器人移动实现建图：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
+ros2 run teleop_twist_keyboard teleop_twist_keyboard 
+</code></pre></div></div>
+
+<p><strong>地图面积</strong></p>
+
+<p>建图过程中，rviz上将会实时显示地图面积：</p>
+
+<p><img src="images/image_044.png" width="600" /></p>
+
+<h3 id="74-导航和避障">7.4 导航和避障</h3>
+
+<p>本章节介绍如何使用已经创建好的地图进行导航和避障。</p>
+
+<h4 id="启动solution-1">启动solution</h4>
+
+<p>打开RDK X5终端，运行如下命令，包含环境感知，VSLAM，导航，重定位，rviz可视化：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
+<span class="nb">source</span> /userdata/vims/install/local_setup.bash
+<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="nv">run_rviz</span><span class="o">=</span>True <span class="nv">run_foxglove</span><span class="o">=</span>False bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
+</code></pre></div></div>
+
+<blockquote>
+  <p><strong>提示</strong> 
+建图和定位两种模式的启动命令相同，solution内部根据当前环境和系统状态，自动切换模式。</p>
+
+</blockquote>
+
+<h4 id="启动时重定位">启动时重定位</h4>
+
+<p>定位模式下，SLAM启动后，机器人将会自动进入到重定位状态，定位成功后RVIZ上显示如下启动重定位成功信息：</p>
+
+<p><img src="images/image_046.png" width="400" /></p>
+
+<h4 id="导航效果">导航效果</h4>
+
+<p>在RVIZ上选择导航的目标点，导航过程和完成后的结果如下：</p>
+
+<p><img src="images/image_049.gif" width="900" /></p>
+
+<h3 id="75-手持建图">7.5 手持建图</h3>
+
+<p>本章节介绍在没有移动底盘的情况下，运行VSLAM（VIO和3D建图）示例的方法。</p>
+
+<ul>
+  <li>
+    <p>参考<a href="#31-rdk-x5上安装双目相机">RDK X5上安装双目相机</a>和<a href="#4-软件配置">软件配置</a>章节完成相机的安装和配置。</p>
+  </li>
+  <li>
+    <p>打开RDK X5终端，运行如下命令，包含base_link和base_footprint之间的tf变换，环境感知，VSLAM，rviz可视化：</p>
+  </li>
+</ul>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
+<span class="nb">source</span> /userdata/vims/install/local_setup.bash
+
+ros2 run tf2_ros static_transform_publisher <span class="nt">--frame-id</span> base_link <span class="nt">--child-frame-id</span> base_footprint <span class="nt">--z</span> <span class="nt">-0</span>.0 &amp;
+
+<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="nv">rtabmap_Grid_3D</span><span class="o">=</span><span class="s2">"'true'"</span> <span class="nv">rtabmap_Grid_MaxObstacleHeight</span><span class="o">=</span><span class="s2">"'0.75'"</span> <span class="nv">run_pcl2grid</span><span class="o">=</span>False <span class="nv">run_nav</span><span class="o">=</span>False <span class="nv">run_explore</span><span class="o">=</span>False <span class="nv">localization</span><span class="o">=</span>False <span class="nv">run_rviz</span><span class="o">=</span>True <span class="nv">run_foxglove</span><span class="o">=</span>False bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
+
+</code></pre></div></div>
+
+<ul>
+  <li>手持RDK X5缓慢移动，支持roll和pitch角度变化，定位和建图效果如下：</li>
+</ul>
+
+<p><img src="images/handheld_vslam.gif" width="900" /></p>
+
+<h3 id="76-人机交互">7.6 人机交互</h3>
+
+<p>本章节介绍机器人对人体目标的自动跟随功能。机器人通过双目相机识别并选取目标人体，自主导航跟随，实现人机交互，不依赖预先建好地图，支持跟随过程中建图。该功能包含目标选择和跟随、目标丢失恢复（belief search）、边缘转向等能力，详细机制和代码实现参考 <a href="https://github.com/D-Robotics/tros_person_following">tros_person_following</a>。</p>
+
+<h4 id="跟随效果">跟随效果</h4>
+
+<p><img src="images/vims_person_tracking.gif" width="900" /></p>
+
+<blockquote>
+  <p>完整跟随效果视频：<a href="https://archive.d-robotics.cc/TogetheROS/files/vision_mobile_solution/images/vims_person_tracking.mp4">vims_person_tracking.mp4</a></p>
+</blockquote>
+
+<h4 id="运行示例">运行示例</h4>
+
+<p>运行人体跟随示例需依次完成三步：启动基础 solution（建图/定位/导航/感知）、启动跟随服务（人体检测/跟踪/跟随控制）、按需启停跟随请求。</p>
+
+<h5 id="1启动solution">（1）启动solution</h5>
+
+<p>在 RDK X5 终端运行如下命令，启动环境感知、VSLAM、Nav2，与<a href="#74-导航和避障">7.4 导航和避障</a>启动命令一致：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
+<span class="nb">source</span> /userdata/vims/install/local_setup.bash
+<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="se">\</span>
+<span class="nv">run_rviz</span><span class="o">=</span>False <span class="nv">run_foxglove</span><span class="o">=</span>True <span class="se">\</span>
+bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
+</code></pre></div></div>
+
+<blockquote>
+  <p><strong>注意</strong> 
+以上命令使用 Foxglove 可视化；如需使用 rviz，请改用 <code class="language-plaintext highlighter-rouge">run_rviz=True run_foxglove=False</code> 。</p>
+
+</blockquote>
+
+<h5 id="2启动跟随服务">（2）启动跟随服务</h5>
+
+<p>基础 solution 就绪后，在新的 RDK X5 终端启动人体跟随链路（深度融合 + MOT + 跟随控制 + 可视化）：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
+<span class="nb">source</span> /userdata/vims/install/local_setup.bash
+ros2 launch tros_person_following tros_person_following.launch.py enable_perc_render:<span class="o">=</span>True follow_distance_min:<span class="o">=</span>1.5 follow_distance_max:<span class="o">=</span>2.0
+
+</code></pre></div></div>
+
+<p>常用启动参数（可用 <code class="language-plaintext highlighter-rouge">ros2 launch ... &lt;参数&gt;:=&lt;值&gt;</code> 覆盖）：</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">参数</th>
+      <th style="text-align: center">默认</th>
+      <th>说明</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center"><code class="language-plaintext highlighter-rouge">follow_distance_min</code> / <code class="language-plaintext highlighter-rouge">follow_distance_max</code></td>
+      <td style="text-align: center">1.8 / 2.0</td>
+      <td>跟随距离带（m）：停车 / withhold / 跟随</td>
+    </tr>
+    <tr>
+      <td style="text-align: center"><code class="language-plaintext highlighter-rouge">target_filter_confidence_thr</code> / <code class="language-plaintext highlighter-rouge">select_min_confidence</code></td>
+      <td style="text-align: center">0.5 / 0.7</td>
+      <td>目标过滤 / 选择的置信度门槛</td>
+    </tr>
+  </tbody>
+</table>
+
+<h5 id="3启停跟随请求">（3）启停跟随请求</h5>
+
+<p>跟随服务启动后默认<strong>没有激活跟随</strong>（忽略所有检测），需通过 <code class="language-plaintext highlighter-rouge">/enable_follow</code> service 显式开启，运行中可随时启停。</p>
+
+<p>在 Foxglove 中使用跟随控制面板，可启动/停止跟随并查看当前跟踪状态（Foxglove 配置方法见 <a href="#48-使用-foxglove-展示">4.8 使用 Foxglove 展示</a>）：</p>
+
+<p><img src="images/vims-foxglove-person-tracking.png" width="400" /></p>
+
+<p>控件说明：</p>
+
+<p>（1） 启动跟随服务；</p>
+
+<p>（2） 停止跟随服务；</p>
+
+<p>（3） 当前跟随状态；</p>
+
+<p>（4） 跟随目标渲染</p>
+
+<p>开启后机器人进入 IDLE 搜索目标 → 检测到有效 moving 目标进入 TRACKING → 按距离带跟随。当前状态通过 <code class="language-plaintext highlighter-rouge">/tros_tracking_status</code> topic发布。</p>
+
+<p>停止后机器人取消当前导航目标、停止旋转搜索，原地不动。</p>
+
+<blockquote>
+  <p><strong>提示</strong>
+除了使用 Foxglove，也可以使用命令行开启跟随：<code class="language-plaintext highlighter-rouge">ros2 service call /enable_follow std_srvs/srv/SetBool "{data: true}"</code></p>
+
+</blockquote>
+
+<h4 id="跟随状态机">跟随状态机</h4>
+
+<p>跟随控制节点核心是一个三状态有限状态机：</p>
+
+<pre><code class="language-mermaid">flowchart LR
+    IDLE -- 检测到有效 moving 目标 --&gt; TRACKING
+    TRACKING -- 连续丢失超过阈值 --&gt; LOST
+    LOST -- 超时 --&gt; IDLE
+    LOST -- 重新发现同一 id / 接受新目标 --&gt; TRACKING
+</code></pre>
+
+<ul>
+  <li><strong>IDLE</strong>：未跟踪目标。超时无目标时原地旋转搜索；出现有效 moving 目标则进入 TRACKING（含静止目标观察期）。</li>
+  <li><strong>TRACKING</strong>：正在跟踪目标。按 robot↔target 距离分三段：小于 <code class="language-plaintext highlighter-rouge">follow_distance_min</code> 停车（cancel + 零速 + 边缘转向）；处于 <code class="language-plaintext highlighter-rouge">[min, max]</code> 迟滞区 withhold（不发 nav、不 cancel）；大于 <code class="language-plaintext highlighter-rouge">follow_distance_max</code> 发 <code class="language-plaintext highlighter-rouge">NavigateToPose</code> 跟随。max 边界带迟滞，防抖动。</li>
+  <li><strong>LOST</strong>：目标丢失。优先找回原 id，其次接受上次已知位置（LKP）附近的新 moving 目标，同时跑 belief search（预测点优先 + LKP 附近观测点扫描）主动恢复；超时回 IDLE。</li>
+</ul>
+
+<blockquote>
+  <p>目标丢失后的恢复流程详见 <a href="https://github.com/D-Robotics/tros_person_following">tros_person_following</a>。</p>
+</blockquote>
+
+<h4 id="蜂鸣器状态提示">蜂鸣器状态提示</h4>
+
+<p>跟随过程中通过蜂鸣器提醒<strong>被跟踪人</strong>当前跟踪状态：仅在 <code class="language-plaintext highlighter-rouge">TRACKING → LOST</code>（目标丢失）时响 1 声，进入 <code class="language-plaintext highlighter-rouge">TRACKING</code>（锁定 / 重锁 / 切换目标）不响，<code class="language-plaintext highlighter-rouge">LOST → IDLE</code>（放弃）静默。被跟踪人听到响声即知”机器人丢失目标了”。</p>
+
+<p>该功能由 <code class="language-plaintext highlighter-rouge">tros_person_following</code> 发布 pattern id 到 <code class="language-plaintext highlighter-rouge">/buzzer_pattern</code>（<code class="language-plaintext highlighter-rouge">std_msgs/UInt8</code>），由 <code class="language-plaintext highlighter-rouge">originbot_base</code> 解码后驱动蜂鸣器发声，需 <code class="language-plaintext highlighter-rouge">originbot_base</code> 新二进制同板在线。</p>
+
+<p>节流参数 <code class="language-plaintext highlighter-rouge">buzzer_min_interval_sec</code>（启动时可配，默认 3.0s）压制检测闪烁导致的 <code class="language-plaintext highlighter-rouge">TRACKING ↔ LOST</code> 快速震荡嗡鸣：</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">取值</th>
+      <th>行为</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center"><code class="language-plaintext highlighter-rouge">&gt;0</code></td>
+      <td>距上次发声不足该值则跳过（默认 3.0，推荐）</td>
+    </tr>
+    <tr>
+      <td style="text-align: center"><code class="language-plaintext highlighter-rouge">==0</code></td>
+      <td>不限制，每次 <code class="language-plaintext highlighter-rouge">TRACKING → LOST</code> 都响</td>
+    </tr>
+    <tr>
+      <td style="text-align: center"><code class="language-plaintext highlighter-rouge">&lt;0</code></td>
+      <td>完全禁用，不发任何蜂鸣器消息</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>启动时配置示例：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>ros2 launch tros_person_following tros_person_following.launch.py enable_perc_render:<span class="o">=</span>True buzzer_min_interval_sec:<span class="o">=</span>3.0
+</code></pre></div></div>
+
+<h4 id="数据流">数据流</h4>
+
+<p>人体跟随基于”感知 → 深度融合 → 多目标跟踪 → 跟随控制 → Nav2”的链路，复用 <a href="#74-导航和避障">7.4 导航和避障</a> 章节已启动的建图、定位、导航和障碍物感知能力：</p>
+
+<pre><code class="language-mermaid">flowchart LR
+    subgraph Base[基础 solution 7.4 已启动]
+        depth[双目深度估计]
+        detect[人体检测]
+        slam[SLAM 定位]
+        nav[Nav2 导航/避障]
+    end
+    detect --&gt; fusion[障碍物深度融合]
+    depth --&gt; fusion
+    fusion --&gt; mot[多目标跟踪 MOT]
+    mot --&gt; follow[tros_person_following 跟随控制]
+    follow --&gt;|NavigateToPose| nav
+    nav --&gt;|costmap| follow
+</code></pre>
+
+<h3 id="77-自主巡逻">7.7 自主巡逻</h3>
+
+<p>本章节介绍如何使用已有地图进行自主巡逻（patrol）：机器人对地图中的可达自由点进行巡逻走访，支持<strong>全图单遍</strong>（默认）、<strong>区域定点</strong>（指定圆心，只巡重点区域）与<strong>循环巡逻</strong>（按遍数多轮续巡或不限次循环）三种形态。详细功能参考<a href="guides/patrol.html">自主巡逻深度指南</a>。</p>
+
+<p>自主巡逻为移动巡视类应用提供底座行为——用一台移动机器人按点位序列巡视，替代多个固定监控点。结合场景可实现的能力：</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>场景</th>
+      <th>能力</th>
+      <th>巡逻的用法</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>全屋移动监控</td>
+      <td>一台机器人覆盖全屋各区域，消除固定监控点的视角死角</td>
+      <td>发起全图巡逻，走访全程相机视野覆盖各区域，配合远程图像查看实现移动巡视</td>
+    </tr>
+    <tr>
+      <td>重点区域看护</td>
+      <td>对老人房、宠物活动区等特定区域高频巡视</td>
+      <td>发起区域巡逻，只走访重点区域，单轮时间短、可重复发起</td>
+    </tr>
+    <tr>
+      <td>定时/离家值守</td>
+      <td>无人在家或夜间时段按计划自动巡视</td>
+      <td>巡逻通过service发起和停止，上层应用（定时任务、语音助手等）可按计划调用</td>
+    </tr>
+  </tbody>
+</table>
+
+<blockquote>
+  <p><strong>提示</strong> 
+巡逻本身完成”走访”这一移动行为；巡视中的异常发现（人员、宠物等检测）可结合solution已有的感知能力，告警推送等由上层应用实现。</p>
+
+</blockquote>
+
+<p>与自主探索建图不同：自主探索面向未知区域持续扩展地图，自主巡逻只走访已知地图内的自由点，不扩展地图。</p>
+
+<h4 id="巡逻效果">巡逻效果</h4>
+
+<p>机器人自主巡逻过程如下（候选点走访、到访标记与实时避障）：</p>
+
+<p><img src="images/vims_patrol.gif" width="900" /></p>
+
+<blockquote>
+  <p>完整巡逻效果视频：<a href="https://archive.d-robotics.cc/TogetheROS/files/vision_mobile_solution/images/vims_patrol.mp4">vims_patrol.mp4</a></p>
+</blockquote>
+
+<h4 id="启动solution-2">启动solution</h4>
+
+<p>在 RDK X5 终端运行如下命令，与<a href="#74-导航和避障">7.4 导航和避障</a>启动命令一致：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
+<span class="nb">source</span> /userdata/vims/install/local_setup.bash
+<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="se">\</span>
+<span class="nv">run_rviz</span><span class="o">=</span>False <span class="nv">run_foxglove</span><span class="o">=</span>True <span class="se">\</span>
+bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
+</code></pre></div></div>
+
+<blockquote>
+  <p><strong>注意</strong> 
+巡逻依赖已有地图：需先按<a href="#73-vslam建图">7.3 VSLAM建图</a>完成建图，且地图面积需大于参数 <code class="language-plaintext highlighter-rouge">free_pool_map_area_thr</code>（默认20.0 m²）。面积过小或无自由点可访时，发起巡逻会立即结束并发布终态 <code class="language-plaintext highlighter-rouge">EXHAUSTED</code>，终态中的 <code class="language-plaintext highlighter-rouge">empty_reason</code> 会标明空池阶段原因。</p>
+
+</blockquote>
+
+<h4 id="发起和停止巡逻">发起和停止巡逻</h4>
+
+<p>在 Foxglove 中可发起/停止巡逻，观察巡逻候选点、走访过程、进度与结果（Foxglove 连接与 layout 导入方法见 <a href="#48-使用-foxglove-展示">4.8 使用 Foxglove 展示</a>）。</p>
+
+<p>面板布局如下（图中标注与下文控件说明（1）-（3）对应）：</p>
+
+<p><img src="images/fg_patrol_panel.png" width="600" /></p>
+
+<ol>
+  <li><code class="language-plaintext highlighter-rouge">StartPatrol</code>面板启动巡逻 service 。</li>
+  <li><code class="language-plaintext highlighter-rouge">StopPatrol</code> 面板停止巡逻 service。</li>
+  <li><code class="language-plaintext highlighter-rouge">/explore/search_status</code> 面板显示当前巡逻进度与结果。</li>
+</ol>
+
+<blockquote>
+  <p><strong>提示</strong></p>
+  <ul>
+    <li>巡逻进度：进行中 <code class="language-plaintext highlighter-rouge">PATROL:n/N t:m/M</code>（已走访n个/共N个候选点，已耗时 m 秒，时间限制 M 秒）。</li>
+    <li>巡逻结果：正常结束 <code class="language-plaintext highlighter-rouge">EXHAUSTED</code>；时间预算耗尽 <code class="language-plaintext highlighter-rouge">TIMEOUT</code>；手动停止 <code class="language-plaintext highlighter-rouge">CANCELLED</code>。</li>
+    <li>若发起后立即出现 <code class="language-plaintext highlighter-rouge">EXHAUSTED</code>，看消息里有没有 <code class="language-plaintext highlighter-rouge">empty_reason</code>：有（如 <code class="language-plaintext highlighter-rouge">EXHAUSTED ok:0 fail:0 cancel:0 empty_reason:no_cand</code>）说明启动时就没建出候选点、没有真正巡逻，按 <code class="language-plaintext highlighter-rouge">empty_reason</code> 排查；没有 <code class="language-plaintext highlighter-rouge">empty_reason</code> 且 n==N 才是正常巡完。原因含义见<a href="guides/patrol.html">自主巡逻深度指南</a>。</li>
+    <li><strong>时间限制采用软超时</strong>：若在前往当前点期间超过时间限制，不会立即取消当前导航；当前点结果处理完成后，若启用默认到点旋转，还会先完成旋转，随后发布 <code class="language-plaintext highlighter-rouge">TIMEOUT</code>，不再前往下一个巡逻点。因此状态中的已耗时 m 可能大于时间限制 M，超出幅度取决于当前点剩余导航与旋转时间。</li>
+    <li>需要立即停止时，使用 <code class="language-plaintext highlighter-rouge">StopPatrol</code>：取消当前导航目标并原地停车，不要只依赖时间限制。</li>
+    <li>Foxglove中左侧区域地图上会展示走访过程中的marker特写（绿色方块=已到访、红色方块=到访失败、橙色方块=临时取消走访、黄色球形=候选池/待走访）。</li>
+  </ul>
+
+</blockquote>
+
+<h4 id="参数和配置">参数和配置</h4>
+
+<p>巡逻相关参数（如时间限制、巡逻采样点密度、定点巡逻等）与 service 接口字段的完整说明见 <a href="guides/patrol.html">自主巡逻深度指南</a>。参数修改方式同4.6（编辑 <code class="language-plaintext highlighter-rouge">params.yaml</code> 后重新启动solution）。</p>
+
+<h2 id="8-适配其他底盘">8. 适配其他底盘</h2>
+
+<p>本章节介绍将基于VIO算法的移动Solution套件迁移到其他底盘的方法（如自研底盘myrobot）。
+以下以自研底盘（myrobot）举例介绍适配底盘方法。</p>
+
+<h3 id="81-前置条件">8.1 前置条件</h3>
+
+<ul>
+  <li>由于采用VIO作为里程计，底盘只需要电机，无需编码器和IMU。</li>
+  <li>已完成通过MCU控制自研底盘电机。</li>
+  <li>已完成基于ROS2 Humble版本的电机驱动功能（例如功能包为myrobot_base）开发。能够使用ROS2的键盘遥控工具（teleop_twist_keyboard功能包），通过键盘发送控制指令来操作机器人底盘移动。</li>
+</ul>
+
+<h3 id="82-连接硬件">8.2 连接硬件</h3>
+
+<p>将RDK X5和相机固定到自研底盘上。</p>
+
+<p>使用串口通信线连接MCU控制器和RDK X5。其中RDK X5的串口GND, TX, RX分别对应6, 8, 10管脚。</p>
+
+<p><img src="images/image_050.png" width="900" /></p>
+
+<h3 id="83-安装软件">8.3 安装软件</h3>
+
+<p>将ROS2 Humble版本的电机驱动功能（myrobot_base功能包）迁移到RDK X5上。</p>
+
+<p>RDK X5上运行myrobot_base功能包。</p>
+
+<p>RDK X5上运行ROS2的键盘遥控工具：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>ros2 run teleop_twist_keyboard teleop_twist_keyboard
+</code></pre></div></div>
+
+<p>通过键盘能够正常控制底盘运动，说明硬件连接和软件安装成功。</p>
+
+<h3 id="84-外参标定">8.4 外参标定</h3>
+
+<p>参考<a href="#6-外参标定">外参标定</a>章节完成相机和底盘之间的外参标定。</p>
+
+<h3 id="85-适配移动solution">8.5 适配移动Solution</h3>
+
+<p>打开配置文件</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
+<span class="nb">source</span> /userdata/vims/install/local_setup.bash 
+vi <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml
+</code></pre></div></div>
+
+<p>根据实际使用的机器人底盘半径更新如下配置（以机器人底盘半径为0.20米举例）：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>robot:
+  robot_base: myrobot
+  myrobot:
+    robot_radius: 0.20
+    inflation_radius: 0.30
+    inflation_footprint_radius: 0.10
+    recovery_inflation_radius: 0.26
+</code></pre></div></div>
+
+<p>其中robot_radius为底盘半径，其他参数建议值如下：</p>
+<ul>
+  <li>inflation_radius: robot_radius * 1.5</li>
+  <li>inflation_footprint_radius: robot_radius * 0.5</li>
+  <li>recovery_inflation_radius: robot_radius * 1.3</li>
+</ul>
+
+<h3 id="86-运行移动solution">8.6 运行移动Solution</h3>
+
+<p>RDK X5上启动base_link和base_footprint 之间的tf变换，z的值为底盘轮子半径：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>ros2 run tf2_ros static_transform_publisher <span class="nt">--frame-id</span> base_link <span class="nt">--child-frame-id</span> base_footprint <span class="nt">--z</span> <span class="nt">-0</span>.05
+</code></pre></div></div>
+
+<p>RDK X5上启动电机驱动功能myrobot_base，例如：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>ros2 run myrobot_base myrobot_base
+</code></pre></div></div>
+
+<p>参考<a href="#71-checklist">Checklist</a>章节检查参数是否全部完成配置后，即可运行<a href="#7-应用示例">应用示例</a>章节示例。</p>
+
+<h2 id="9-版本发布记录">9. 版本发布记录</h2>
+
+<h3 id="版本号007-2026-10-30">版本号：0.0.7 (2026-10-30)</h3>
+
+<p>本版本主要围绕<strong>VIO 弱纹理定位更稳、新增自主巡逻、rtabmap 长时建图更流畅、新增离线录制/回放工具链</strong>：</p>
+
+<ul>
+  <li><strong>定位更稳</strong>：VIO 在弱纹理场景下纯旋转的定位精度和稳定性增强，启动纹理不足时自动旋转补搜。</li>
+  <li><strong>新增自主巡逻</strong>：新增 patrol 模式，基于已有地图走访自由点，支持全图单遍（默认）、区域定点（指定圆心）与循环巡逻（按遍数或不限次），可巡完返回起点。</li>
+  <li><strong>建图更流畅</strong>：长时间建大地图不再出现周期性卡顿（词典重建转后台执行），建图全程连续流畅；回到较久未去的区域也能正常完成定位确认，长时运行更稳定。</li>
+  <li><strong>新增离线工具链</strong>：新增 <code class="language-plaintext highlighter-rouge">ViMS_offline</code> 录制/回放工具，bag 回放可重建图并自动导出 2D 栅格图。</li>
+  <li><strong>调试更好用</strong>：默认可视化切换为 Foxglove，布局新增巡检控制与搜索状态面板。</li>
+  <li><strong>稳定性修复</strong>：修复建图→定位切换一致性、跨子图探索冻结/模式振荡、跟人死区活锁等。</li>
+</ul>
+
+<h3 id="版本号006-2026-09-30">版本号：0.0.6 (2026-09-30)</h3>
+
+<p>本版本主要围绕<strong>建图与导航更稳、回环更可靠、避障更顺、更好用</strong>：</p>
+
+<ul>
+  <li><strong>定位更稳</strong>：VIO在反光、玻璃、长走廊、大白墙等弱纹理场景下定位稳定性显著提升。对比0.0.5版本，在234个数据集的测试中，跑飞（轨迹首尾误差大于20m）率为 8.9%，降低约 43.6%，大幅位置跳变（单帧位置变化大于2m）概率为 1.3%，减少约 77%。</li>
+  <li><strong>建图更可靠</strong>：优化子图重连与重访，地图更一致，闭环稳定性更高。</li>
+  <li><strong>探索建图更高效</strong>：优化选点、减少伪前沿，自主探索建图更快更干净。</li>
+  <li><strong>避障更顺</strong>：低矮障碍分流、障碍感知更准，避障更流畅、漏碰误碰更少。</li>
+  <li><strong>目标不丢</strong>：导航目标在 SLAM 建图维护中不再被丢弃。</li>
+  <li><strong>稳定性修复</strong>：修复 rtabmap sqlite 清理与 <code class="language-plaintext highlighter-rouge">reduceGraph</code> 边界问题，SLAM 长时运行更稳。</li>
+  <li><strong>更好用</strong>：导航参数可配置、速度上限提升、无地图也能启动；修复 nav2 costmap/controller 配置不生效（rewrite 回退），导航参数真正起作用。</li>
+  <li><strong>人机交互</strong>：新增 <code class="language-plaintext highlighter-rouge">tros_person_following</code> 跟人节点与 Foxglove 调试看板。</li>
+</ul>
+
+<h3 id="版本号005-2026-07-20">版本号：0.0.5 (2026-07-20)</h3>
+
+<p>初始版本。</p>
+
+<h2 id="10-faq">10. FAQ</h2>
+
+<p>详见 <a href="faq.html">FAQ</a>。</p>
+
+<p>如有问题，请<a href="https://github.com/D-Robotics/tros_vims_doc/issues">提issue</a>。</p>
+
+<h2 id="11-附录">11. 附录</h2>
+
+<h3 id="111-离线数据录制与回放vims_offline">11.1 离线数据录制与回放（ViMS_offline）</h3>
+
+<p>ViMS_offline 是移动Solution的离线数据录制/回放工具：在机器人端录制最小传感器源topic集合（rosbag2/mcap）并导出硬件绑定的静态TF（标定外参）；离线回放时按profile选定模块组合拉起系统。</p>
+
+<p>典型用途：</p>
+
+<ul>
+  <li><strong>现场问题离线复现</strong>：录制现场数据，回开发环境反复回放定位问题</li>
+  <li><strong>算法评测</strong>：同一份数据在不同参数/算法版本下回放对比（VIO轨迹、建图效果等）</li>
+  <li><strong>数据留存</strong>：只录传感器源数据（7个topic），体积远小于全量录制</li>
+</ul>
+
+<blockquote>
+  <p>详细使用说明（环境准备、子命令与参数、质量检查、回放profile、单参数调试覆盖等）参考 <a href="guides/vims_offline.html">离线数据录制与回放深度指南</a>。</p>
+</blockquote>
+
+<h4 id="1111-数据录制">11.1.1 数据录制</h4>
+
+<p>子码流（VIO用）以jpeg编码，主码流与IMU照录原始数据；子流体积大幅缩小，回放时VIO内部软解码：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>vims_offline record <span class="nt">-o</span> /userdata/recordings <span class="nt">-n</span> my_session
+<span class="c"># Ctrl-C 停止；结束时打印会话目录，如 /userdata/recordings/my_session_20260922_093000</span>
+</code></pre></div></div>
+
+<p>指定<code class="language-plaintext highlighter-rouge">-n my_session</code>时会话目录为<code class="language-plaintext highlighter-rouge">my_session_&lt;时间戳&gt;</code>；不指定<code class="language-plaintext highlighter-rouge">-n</code>则为<code class="language-plaintext highlighter-rouge">session_&lt;时间戳&gt;</code>（时间戳为录制开始时刻，格式<code class="language-plaintext highlighter-rouge">YYYYmmdd_HHMMSS</code>）。</p>
+
+<p><strong>录制操作流程</strong>：启动录制后，浏览器打开<code class="language-plaintext highlighter-rouge">机器人IP:8000</code>（web端实时预览）确认看到相机图像，<strong>另开一个终端</strong>（同样source好环境）用键盘遥控移动小车采集数据：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>ros2 run teleop_twist_keyboard teleop_twist_keyboard
+<span class="c"># 键位：i 前进 / , 后退 / j 左转 / l 右转 / k 停止</span>
+<span class="c"># 速度调节：q/z 增大/减小最大速度（每次±10%），w/x 只调平移速度，e/c 只调转弯速度</span>
+</code></pre></div></div>
+
+<p>遥控采集时注意速度平稳、转弯缓慢——按 <code class="language-plaintext highlighter-rouge">z</code> 将平移速度降至约 0.3 m/s 后再开始采集。剧烈运动容易造成图像模糊/丢帧，影响回放时VIO/rtabmap的效果。采集完成后回到录制终端Ctrl-C停止。</p>
+
+<p>录制完成的会话目录结构（录制后不可变）：</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>&lt;output&gt;/&lt;session&gt;/
+├── bag/               # rosbag2 (mcap) — 7个传感器源topic
+├── tf_static.yaml     # 录制开始时捕获的硬件绑定静态TF
+└── session_info.yaml  # 元信息（时间、topic列表、大小）
+</code></pre></div></div>
+
+<h4 id="1112-数据回放">11.1.2 数据回放</h4>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># 按 profile 回放（depth / vio / rtabmap / full）</span>
+<span class="c"># 原速回放 rtabmap 建图</span>
+vims_offline replay /userdata/recordings/my_session_&lt;时间戳&gt; <span class="se">\</span>
+    <span class="nt">--profile</span> rtabmap <span class="nt">--rate</span> 1.0 <span class="nt">--run-dir</span> /userdata/replay_runs
+</code></pre></div></div>
+
+<p>详细用法——<a href="guides/vims_offline.html#6-回放能力profile">查看可用回放 profile 与回放能力profile</a>、<a href="guides/vims_offline.html#7-单参数调试覆盖launch-arg">单参数调试覆盖（<code class="language-plaintext highlighter-rouge">--launch-arg</code>）</a>、回放输出目录说明等——详见 <a href="guides/vims_offline.html#2-子命令与参数">离线数据录制与回放深度指南</a>。</p>
+
+
+    </main>
+  </div>
+  <script>
+  (function() {
+    var toc = document.getElementById('toc');
+    var content = document.querySelector('.content');
+    var headings = content.querySelectorAll('h2, h3');
+    headings.forEach(function(h) {
+      if (!h.id) h.id = h.textContent.trim().replace(/[^\w\u4e00-\u9fff]+/g, '-').replace(/^-|-$/g, '');
+      var li = document.createElement('li');
+      li.className = h.tagName.toLowerCase() === 'h2' ? 'toc-h2' : 'toc-h3';
+      var a = document.createElement('a');
+      a.href = '#' + h.id;
+      a.textContent = h.textContent;
+      li.appendChild(a);
+      toc.appendChild(li);
+    });
+  })();
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+  (function() {
+    // Convert Jekyll-rendered <pre><code class="language-mermaid"> to <pre class="mermaid">
+    document.querySelectorAll('code.language-mermaid').forEach(function(code) {
+      var pre = code.parentElement;
+      var div = document.createElement('pre');
+      div.className = 'mermaid';
+      div.textContent = code.textContent;
+      pre.parentElement.replaceChild(div, pre);
+    });
+    mermaid.initialize({startOnLoad:true, theme:'default'});
+  })();
+  </script>
+  <script>
+  (function() {
+    // 给代码块添加复制按钮
+    document.querySelectorAll('.content pre').forEach(function(pre) {
+      if (pre.classList.contains('mermaid') || !pre.querySelector('code')) return;
+      var btn = document.createElement('button');
+      var wrapper = document.createElement('div');
+      wrapper.className = 'code-wrapper';
+      pre.parentElement.insertBefore(wrapper, pre);
+      wrapper.appendChild(pre);
+      btn.className = 'copy-btn';
+      btn.textContent = '复制';
+      btn.addEventListener('click', function() {
+        var code = pre.querySelector('code');
+        navigator.clipboard.writeText(code ? code.textContent : pre.textContent).then(function() {
+          btn.textContent = '已复制';
+          btn.classList.add('copied');
+          setTimeout(function() {
+            btn.textContent = '复制';
+            btn.classList.remove('copied');
+          }, 2000);
+        });
+      });
+      wrapper.appendChild(btn);
+    });
+    // click picture to enlarge it（lightbox）
+    var overlay = document.createElement('div');
+    overlay.className = 'img-lightbox';
+    var big = document.createElement('img');
+    overlay.appendChild(big);
+    document.body.appendChild(overlay);
+
+    function close() {
+      overlay.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+    overlay.addEventListener('click', close);
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') close();
+    });
+
+    document.querySelector('.content').addEventListener('click', function(e) {
+      var img = e.target.closest('img');
+      if (img && !img.closest('a')) {
+        big.src = img.src;
+        big.alt = img.alt || '';
+        overlay.classList.add('open');
+        document.body.style.overflow = 'hidden';
+        return;
+      }
+      // mermaid 图表放大
+      var svg = e.target.closest('.mermaid svg');
+      if (svg) {
+        var clone = svg.cloneNode(true);
+        clone.setAttribute('style', 'background: white;');
+        var svgStr = new XMLSerializer().serializeToString(clone);
+        big.src = URL.createObjectURL(new Blob([svgStr], {type: 'image/svg+xml;charset=utf-8'}));
+        big.alt = '';
+        overlay.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+    });
+  })();
+  </script>
+</body>
+</html>

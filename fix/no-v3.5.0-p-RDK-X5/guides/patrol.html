@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>自主巡逻（patrol）深度指南 - 地瓜机器人视觉移动Solution</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.6;
+      color: #24292e;
+      background: #fff;
+    }
+    .container {
+      display: flex;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+      gap: 30px;
+    }
+    .sidebar {
+      width: 260px;
+      flex-shrink: 0;
+      position: sticky;
+      top: 20px;
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+      border-right: 1px solid #e1e4e8;
+      padding-right: 20px;
+    }
+    .sidebar h3 {
+      font-size: 14px;
+      color: #586069;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e1e4e8;
+    }
+    .sidebar ul { list-style: none; padding-left: 0; }
+    .sidebar li { margin: 4px 0; }
+    .sidebar a {
+      color: #0366d6;
+      text-decoration: none;
+      font-size: 13px;
+      line-height: 1.4;
+      display: block;
+      padding: 2px 0;
+    }
+    .sidebar a:hover { text-decoration: underline; }
+    .sidebar .toc-h2 { font-weight: 600; }
+    .sidebar .toc-h3 { padding-left: 16px; font-weight: 400; color: #586069; }
+    .sidebar .toc-h3 a { color: #586069; }
+    .sidebar .toc-h3 a:hover { color: #0366d6; }
+    .content {
+      flex: 1;
+      min-width: 0;
+      max-width: 900px;
+    }
+    .content h1 { font-size: 28px; margin: 0 0 16px; padding-bottom: 10px; border-bottom: 1px solid #e1e4e8; }
+    .content h2 { font-size: 22px; margin: 24px 0 12px; padding-bottom: 6px; border-bottom: 1px solid #e1e4e8; }
+    .content h3 { font-size: 18px; margin: 20px 0 10px; }
+    .content h4 { font-size: 16px; margin: 16px 0 8px; }
+    .content p { margin: 0 0 12px; }
+    .content ul, .content ol { margin: 0 0 12px; padding-left: 28px; }
+    .content li { margin: 4px 0; }
+    .content code { background: #f6f8fa; padding: 2px 5px; border-radius: 3px; font-size: 85%; }
+    .content pre { background: #f6f8fa; padding: 16px; border-radius: 6px; overflow-x: auto; margin: 0; }
+    .content pre code { background: none; padding: 0; font-size: 100%; }
+    .content .code-wrapper {
+      position: relative;
+      margin: 0 0 12px;
+      background: #f6f8fa;
+      border-radius: 6px;
+      padding-right: 64px;  
+    }
+    .content .code-wrapper pre { background: transparent; border-radius: 0; }    
+    .content .code-wrapper .copy-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      padding: 3px 10px;
+      font-size: 12px;
+      line-height: 1.5;
+      background: #e1e4e8;
+      border: 1px solid #d1d5da;
+      border-radius: 4px;
+      cursor: pointer;
+      color: #24292e;
+      opacity: 0;
+      transition: opacity 0.15s;
+      z-index: 1;
+    }
+    .content .code-wrapper:hover .copy-btn { opacity: 1; }
+    .content .code-wrapper .copy-btn:hover { background: #d1d5da; }
+    .content .code-wrapper .copy-btn.copied { background: #28a745; color: #fff; border-color: #28a745; }
+    .content table { border-collapse: collapse; width: 100%; margin: 0 0 12px; }
+    .content th, .content td { border: 1px solid #dfe2e5; padding: 8px 12px; text-align: left; }
+    .content th { background: #f6f8fa; font-weight: 600; }
+    .content img { max-width: 100%; }
+    .content td img { max-width: none; }
+    .content blockquote { border-left: 4px solid #dfe2e5; padding: 8px 16px; color: #586069; margin: 0 0 12px; background: #f6f8fa; }
+    .content a { color: #0366d6; text-decoration: none; }
+    .content a:hover { text-decoration: underline; }
+    .content img { cursor: zoom-in; }
+    .content .mermaid svg { cursor: zoom-in; }
+    .img-lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.2s ease, visibility 0.2s;
+      cursor: zoom-out;
+    }
+    .img-lightbox.open { opacity: 1; visibility: visible; }
+    .img-lightbox img {
+      max-width: 92vw;
+      max-height: 92vh;
+      background: #fff;
+      border-radius: 4px;
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+      transform: scale(0.96);
+      transition: transform 0.2s ease;
+    }
+    .img-lightbox.open img { transform: scale(1); }
+    .inline-toc { display: none; }
+    @media (max-width: 900px) {
+      .container { flex-direction: column; }
+      .sidebar { width: 100%; position: static; max-height: none; border-right: none; border-bottom: 1px solid #e1e4e8; padding-right: 0; padding-bottom: 16px; }
+      .inline-toc { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <aside class="sidebar">
+      <h3>目录</h3>
+      <ul id="toc"></ul>
+    </aside>
+    <main class="content">
+      <h1 id="自主巡逻patrol深度指南">自主巡逻（patrol）深度指南</h1>
+
+<blockquote>
+  <p>快速上手见主手册 <a href="../index.html#77-自主巡逻">7.7 自主巡逻</a>。本页是自主巡逻的接口、参数与行为完整参考；主手册只保留跑通所需最小集，本页为唯一权威源。</p>
+</blockquote>
+
+<h2 id="1-功能与行为">1. 功能与行为</h2>
+
+<h3 id="11-任务生命周期">1.1 任务生命周期</h3>
+
+<p>发起 → 建候选池 → 逐点走访 → 终态：</p>
+
+<ol>
+  <li><strong>请求合法性检查</strong>：<code class="language-plaintext highlighter-rouge">search_radius &lt; 0</code> 直接拒绝（定向导航是自主搜索专属）；原地旋转（spin）任务运行中拒绝；已有任务运行中返回幂等成功（不中断当前任务）。</li>
+  <li><strong>候选池生成</strong>：地图（包围盒）面积 ≥ <code class="language-plaintext highlighter-rouge">free_pool_map_area_thr</code> 才建池——方格采样全图自由点，经关键帧约束过滤（只保留真实观察过的区域）和 Nav2 路径验证（规划不达的点剔除，仅可视化）。<strong>图过小或池为空 → 直接进入终态 <code class="language-plaintext highlighter-rouge">EXHAUSTED</code></strong>。</li>
+  <li><strong>走访循环</strong>：全图巡逻按”距机器人实时位姿就近”选点，区域巡逻按池生成序；每个候选点导航前往，到访/失败/取消后处理下一个。循环巡逻（<code class="language-plaintext highlighter-rouge">patrol_loop_count</code>）时每遍池尽后重采样候选池并清空灰名单续巡，直至巡完指定遍数或被停止。</li>
+  <li><strong>终态</strong>：见 1.2 状态表。</li>
+</ol>
+
+<h3 id="12-状态话题-exploresearch_status">1.2 状态话题 /explore/search_status</h3>
+
+<p>消息类型 <code class="language-plaintext highlighter-rouge">tros_frontier_exploration/msg/StringStamped</code>，QoS 为 transient_local——<strong>新订阅者立即收到最新一条状态</strong>，无需等待下次发布。</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>状态</th>
+      <th>含义</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">IDLE</code></td>
+      <td>空闲（无任务）</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">PATROL:n/N</code></td>
+      <td>巡逻进行中：本遍清单已办结 n 个 / 共 N 个去重候选点。办结 = 成功到访或确认失败；等待补巡的取消点未办结（n 暂不计）</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">SPINNING:scan_blindspot[:n/N]</code></td>
+      <td>原地旋转扫描盲区（候选点间盲区补扫），旋转结束自动恢复走访；变体 <code class="language-plaintext highlighter-rouge">SPINNING:escape_obstacle</code>（脱困旋转）、<code class="language-plaintext highlighter-rouge">SPINNING:find_frontier</code></td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">WAITING_MAIN_LOOP: waited=Ns</code></td>
+      <td>主循环 frontier 探索占用导航控制权，巡逻挂起等待（每 5s 心跳）；等待超 60 秒直接终态 <code class="language-plaintext highlighter-rouge">TIMEOUT:main_loop</code></td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">WAITING_SUBMAP_FLOW: waited=Ns</code></td>
+      <td>子图回访/建图（submapLinkFlow）接管控制期间巡逻挂起，每 5s 心跳；flow 结束后自动重选目标继续</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">EXHAUSTED</code></td>
+      <td>走访会话完成（默认单遍即全部候选点处理完；循环巡逻为全部遍数巡完）；启动建池为 0 时也以此终态结束，并附加 <code class="language-plaintext highlighter-rouge">empty_reason</code></td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">TIMEOUT</code></td>
+      <td>达到设置的巡逻时间后结束；若正在前往某个巡逻点，会先处理完当前点，再结束巡逻，不会立即中断当前导航（详见 1.4）</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">CANCELLED:stop_requested</code></td>
+      <td>调用 <code class="language-plaintext highlighter-rouge">stop_patrol</code>（或 <code class="language-plaintext highlighter-rouge">stop_search</code>）停止</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">TRAPPED</code></td>
+      <td>机器人被困，恢复策略无效</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>附加规则：</p>
+
+<ul>
+  <li>进行中与终态消息附带时间进度 <code class="language-plaintext highlighter-rouge">t:elapsed/budget</code>（已用秒 / 预算秒）。末个目标跨越预算边界时 <code class="language-plaintext highlighter-rouge">elapsed</code> 可能大于 <code class="language-plaintext highlighter-rouge">budget</code>；超出幅度取决于当前目标剩余导航、结果处理及默认到点旋转时间，不保证只是少量超出。</li>
+  <li>循环巡逻（<code class="language-plaintext highlighter-rouge">patrol_loop_count ≠ 0</code>）额外附带 <code class="language-plaintext highlighter-rouge">pass:i/M</code>（当前遍 / 总遍数；不限次显示 <code class="language-plaintext highlighter-rouge">pass:i/-</code>）。</li>
+  <li><code class="language-plaintext highlighter-rouge">WAITING_SUBMAP_FLOW</code> 与 <code class="language-plaintext highlighter-rouge">SPINNING:*</code> 的等待时间<strong>计入</strong>时间预算。</li>
+  <li>同一话题同时服务自主搜索（search）：搜索任务会发布 <code class="language-plaintext highlighter-rouge">SEARCHING:FREE:n/N</code>、<code class="language-plaintext highlighter-rouge">NAVIGATING</code>/<code class="language-plaintext highlighter-rouge">NAVIGATED</code>/<code class="language-plaintext highlighter-rouge">NAV_FAILED</code> 等额外状态，本页只列巡逻相关。</li>
+</ul>
+
+<p><strong>终态统计字段</strong>：终态消息附加清单进度与走访统计，实测示例：</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>EXHAUSTED 8/8 t:287/510 ok:6 fail:0 cancel:3
+</code></pre></div></div>
+
+<table>
+  <thead>
+    <tr>
+      <th>字段</th>
+      <th>含义</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">n/N</code></td>
+      <td>清单进度：已办结 n 个 / 本遍清单共 N 个。<code class="language-plaintext highlighter-rouge">EXHAUSTED</code> 时恒 n==N（收尾把未发出点补记办结）；<code class="language-plaintext highlighter-rouge">TIMEOUT</code> / <code class="language-plaintext highlighter-rouge">TRAPPED</code> / <code class="language-plaintext highlighter-rouge">CANCELLED</code> 时 n&lt;N 即未完成量。建池失败的空池终态不带 n/N</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">ok</code></td>
+      <td>到访成功的导航次数（含近点到访）</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">fail</code></td>
+      <td>导航真失败次数（含被障碍围死按失败记账的取消）</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">cancel</code></td>
+      <td>取消次数——含恢复策略（脱困旋转重发、子图回访抢占等）取消后重发的目标，因此<strong>可能大于清单规模</strong></td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">notsent</code></td>
+      <td>已选中但未发出（导航服务忙）的点数；仅终态且非零时出现</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">empty_reason</code></td>
+      <td><strong>仅启动建池为 0 时附加</strong>：空池阶段原因；正常巡完没有此字段</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>口径规则：心跳（<code class="language-plaintext highlighter-rouge">PATROL</code>）与终态字段同序，但 ok/fail/cancel 心跳计<strong>当前遍</strong>、终态计<strong>整个任务</strong>（跨遍累计）。n/N 与 ok/fail/cancel 分工——n/N 按<strong>地点</strong>去重只计最终办结（同点重试只进 1 次 n），ok/fail/cancel 按<strong>导航次数</strong>不去重（同点重试各进 1 次）；成功率看 <code class="language-plaintext highlighter-rouge">ok/(ok+fail+cancel)</code>，剩余量看 <code class="language-plaintext highlighter-rouge">N−n</code>。</p>
+
+<p>启动空池示例：</p>
+
+<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>EXHAUSTED ok:0 fail:0 cancel:0 empty_reason:no_cand
+</code></pre></div></div>
+
+<table>
+  <thead>
+    <tr>
+      <th><code class="language-plaintext highlighter-rouge">empty_reason</code></th>
+      <th>含义与排查方向</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">map_too_small</code></td>
+      <td>costmap 包围盒面积低于 <code class="language-plaintext highlighter-rouge">free_pool_map_area_thr</code>；先完成建图或检查地图范围</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">costmap_unavailable</code></td>
+      <td>costmap 不可用；检查 Nav2 costmap 是否已发布</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">no_grids</code></td>
+      <td>没有可采样的机器人可达自由格；检查自由空间、机器人位姿与连通性</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">no_cand</code></td>
+      <td>候选点在路径验证前被面积、关键帧、区域半径或探索范围等条件全部过滤；结合建池日志确认具体过滤项</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">no_path</code></td>
+      <td>候选点均进入 Nav2 路径验证，但全部规划失败；检查起点/目标区域连通性及 Nav2 日志</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>任务状态与成败怎么判（状态话题前缀规则 + 终态成败表 + <code class="language-plaintext highlighter-rouge">get_search_result</code> 收尾）见 1.3。</p>
+
+<h3 id="13-如何判断任务状态">1.3 如何判断任务状态</h3>
+
+<p><strong>怎么做</strong>——发起后三步：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># ① 随时单次读取状态（无需维护订阅，latch 保证必有返回）</span>
+ros2 topic <span class="nb">echo</span> /explore/search_status <span class="nt">--once</span>
+
+<span class="c"># ② 按消息前缀判定（三选一，见下表）</span>
+
+<span class="c"># ③ 结束后按需取结构化结果（可选）</span>
+ros2 service call /explore/get_search_result tros_frontier_exploration/srv/SearchResult
+</code></pre></div></div>
+
+<table>
+  <thead>
+    <tr>
+      <th>消息前缀</th>
+      <th>判定</th>
+      <th>动作</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">PATROL:</code> / <code class="language-plaintext highlighter-rouge">WAITING_</code> / <code class="language-plaintext highlighter-rouge">SPINNING:</code></td>
+      <td>进行中</td>
+      <td>继续等（<code class="language-plaintext highlighter-rouge">t:elapsed/budget</code> 看进度）</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">EXHAUSTED</code> / <code class="language-plaintext highlighter-rouge">TIMEOUT</code> / <code class="language-plaintext highlighter-rouge">TRAPPED</code> / <code class="language-plaintext highlighter-rouge">CANCELLED:</code></td>
+      <td>已结束</td>
+      <td>按下表判成败/取消</td>
+    </tr>
+    <tr>
+      <td>其他（<code class="language-plaintext highlighter-rouge">SEARCHING:</code> / <code class="language-plaintext highlighter-rouge">NAVIGATING*</code> / <code class="language-plaintext highlighter-rouge">IDLE</code>）</td>
+      <td>巡逻被其他任务取代</td>
+      <td>视为本次巡逻异常终止，排查调用方</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>终态 → 成败/取消：</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>终态</th>
+      <th>判定</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">EXHAUSTED</code> 且带 <code class="language-plaintext highlighter-rouge">empty_reason</code></td>
+      <td>⚠️ 未执行走访（启动建池为 0，按原因字段排查）</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">EXHAUSTED</code> 且无 <code class="language-plaintext highlighter-rouge">empty_reason</code></td>
+      <td>✅ <strong>成功</strong>（清单全部办结，n==N 恒成立）</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">TIMEOUT</code></td>
+      <td>⚠️ 未完成（预算耗尽，可放大 <code class="language-plaintext highlighter-rouge">timeout</code> 重试；<code class="language-plaintext highlighter-rouge">TIMEOUT:main_loop</code> = 等主循环让权超时，非预算问题）</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">TRAPPED</code></td>
+      <td>❌ <strong>失败</strong>（被困且脱困无效）</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">CANCELLED</code></td>
+      <td>⏹️ <strong>取消</strong>（有人调了 <code class="language-plaintext highlighter-rouge">stop_patrol</code>，主动停止无成败语义）</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>patrol 没有名为 SUCCESS 的状态——正常成功判据是 <code class="language-plaintext highlighter-rouge">EXHAUSTED</code> 且没有 <code class="language-plaintext highlighter-rouge">empty_reason</code>（自然巡完时 n==N 恒成立）；发起响应只代表任务被接受，不代表成败。</p>
+
+<p>状态判读规则：</p>
+
+<ol>
+  <li><strong>只认 <code class="language-plaintext highlighter-rouge">header.stamp</code> 晚于本次发起时刻的消息</strong>（防上一任务残留的旧消息），否则丢弃重读；</li>
+  <li>发起后超过预算仍未终态时，先确认是否仍在执行末个导航目标或到点旋转；<strong>超过预算 + 120 秒只能作为排查提示，不能单独据此判定节点异常</strong>。结合 <code class="language-plaintext highlighter-rouge">/explore/search_status</code>、当前导航结果与 explore 日志排查，不要无限等待。</li>
+</ol>
+
+<blockquote>
+  <p>备注：<code class="language-plaintext highlighter-rouge">get_search_result</code> 只反映<strong>最近一次</strong>任务且响应无时间戳——判断”结果是不是本次巡逻的”用状态串的 <code class="language-plaintext highlighter-rouge">header.stamp</code>；清单进度 <code class="language-plaintext highlighter-rouge">n/N</code> 也只在状态串里（service 响应无此字段）；怀疑卡死时连调两次，<code class="language-plaintext highlighter-rouge">reason=running</code> 且 <code class="language-plaintext highlighter-rouge">elapsed_time</code> 在增长即任务活着。</p>
+</blockquote>
+
+<h3 id="14-时间预算timeout">1.4 时间预算（timeout）</h3>
+
+<p><code class="language-plaintext highlighter-rouge">timeout</code> 是<strong>整次巡逻的时间预算</strong>，不是单个巡逻点的导航超时，也不是到点强制停止的定时器。</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>请求 <code class="language-plaintext highlighter-rouge">timeout</code> 取值</th>
+      <th>行为</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">&gt; 0</code></td>
+      <td>使用指定值（秒）</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">&lt;= 0</code></td>
+      <td>按候选点数量自动计算，最少 180 秒、最多 900 秒</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><strong>超过时间限制后如何结束</strong></p>
+
+<p>常规走访时，到达 <code class="language-plaintext highlighter-rouge">timeout</code> 不会立即中断巡逻，而是按以下顺序收尾：</p>
+
+<ol>
+  <li>若正在前往某个巡逻点，继续当前导航，不主动取消；</li>
+  <li>当前点处理完成后，若导航成功且启用默认到点旋转，先完成 180° 旋转；</li>
+  <li>随后发布 <code class="language-plaintext highlighter-rouge">TIMEOUT</code>，结束巡逻，不再前往下一个巡逻点。</li>
+</ol>
+
+<p>因此，实际结束时刻可能晚于 <code class="language-plaintext highlighter-rouge">timeout</code>，状态中的已耗时 <code class="language-plaintext highlighter-rouge">m</code> 也可能大于时间预算 <code class="language-plaintext highlighter-rouge">M</code>，超出幅度取决于当前点剩余导航与旋转时间。若期间手动停止或机器人被困，则以对应终态结束，不一定发布 <code class="language-plaintext highlighter-rouge">TIMEOUT</code>。</p>
+
+<p>子图回访与旋转的耗时也计入预算。<code class="language-plaintext highlighter-rouge">TIMEOUT</code> 不会撤销已完成的走访结果，统计随终态发布。</p>
+
+<p><code class="language-plaintext highlighter-rouge">disable_arrival_spin=true</code> 只能省去到点旋转，不会改变“超时不取消当前导航”的行为。需要立即停止时，调用 <a href="#22-explorestop_patrol"><code class="language-plaintext highlighter-rouge">/explore/stop_patrol</code></a>：取消当前导航并原地停车，终态为 <code class="language-plaintext highlighter-rouge">CANCELLED:stop_requested</code>。</p>
+
+<p><strong>循环巡逻</strong></p>
+
+<p><code class="language-plaintext highlighter-rouge">timeout</code> 限制所有遍数的总时间，不是每一遍单独计时。显式 <code class="language-plaintext highlighter-rouge">timeout &gt; 0</code> 时，预算不随遍数放大；自动预算会随遍数增加。<code class="language-plaintext highlighter-rouge">patrol_loop_count &lt; 0</code>（不限次）且使用自动预算时不设时间上限，一直巡逻到调用 <code class="language-plaintext highlighter-rouge">stop_patrol</code>。</p>
+
+<p><strong>自动预算的计算方式</strong></p>
+
+<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>clamp(30 + 60 × N, 180, 900) 秒
+</code></pre></div></div>
+
+<p><code class="language-plaintext highlighter-rouge">N</code> 为候选点数量；基础预算为 30 秒，每个候选点增加 60 秒。<code class="language-plaintext highlighter-rouge">clamp</code> 表示将计算结果限制在 180～900 秒之间：</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>候选点数量 N</th>
+      <th>自动预算</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>N ≤ 2</td>
+      <td>180 秒</td>
+    </tr>
+    <tr>
+      <td>3 ≤ N ≤ 14</td>
+      <td><code class="language-plaintext highlighter-rouge">30 + 60 × N</code> 秒</td>
+    </tr>
+    <tr>
+      <td>N ≥ 15</td>
+      <td>900 秒</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>例如，8 个候选点的自动预算为 <code class="language-plaintext highlighter-rouge">30 + 60 × 8 = 510</code> 秒。上述 30/60/180/900 为代码内固定值，不随 <code class="language-plaintext highlighter-rouge">params.yaml</code> 配置；<code class="language-plaintext highlighter-rouge">N</code> 的上限由 <code class="language-plaintext highlighter-rouge">free_pool_max_goals</code> 控制（默认 20）。</p>
+
+<h3 id="15-与其他任务的互斥">1.5 与其他任务的互斥</h3>
+
+<ul>
+  <li><strong>与重定位互斥</strong>：重定位中发起巡逻返回 <code class="language-plaintext highlighter-rouge">success=false</code>，响应消息为 <code class="language-plaintext highlighter-rouge">relocating in progress</code>。请求不会排队或启动巡逻，也不会改变现有任务状态；调用方需在重定位结束后重新发起。</li>
+  <li><strong>与原地旋转（spin）互斥</strong>：spin 运行中发起巡逻被拒绝（响应消息 <code class="language-plaintext highlighter-rouge">spin running, wait spin_status DONE</code>）。</li>
+  <li><strong>与点导航互斥</strong>：已有任务运行时发起巡逻返回<strong>幂等成功</strong>（<code class="language-plaintext highlighter-rouge">already running</code>），当前任务继续执行——需要按新参数巡逻时，先 <code class="language-plaintext highlighter-rouge">stop_patrol</code> 停止当前任务。</li>
+</ul>
+
+<h2 id="2-接口参考">2. 接口参考</h2>
+
+<p>巡逻对外共 3 个 service（发起/停止/查询）+ 1 个状态话题（<code class="language-plaintext highlighter-rouge">/explore/search_status</code>，见 1.2）+ marker 可视化（见 2.4）。</p>
+
+<h3 id="21-explorestart_patrol">2.1 /explore/start_patrol</h3>
+
+<p>发起一次自主巡逻：按请求参数圈定候选范围（全图或区域）生成候选池，逐点走访，直至走访完成、预算耗尽或被停止。默认单遍；<code class="language-plaintext highlighter-rouge">patrol_loop_count</code> 可按遍数循环续巡或不限次循环，<code class="language-plaintext highlighter-rouge">patrol_return_to_start</code> 可在巡完后返回发起起点。</p>
+
+<p>类型 <code class="language-plaintext highlighter-rouge">tros_frontier_exploration/srv/SearchGoal</code>：</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>字段</th>
+      <th>类型</th>
+      <th>说明</th>
+      <th>应用场景</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">target_pose</code></td>
+      <td>PoseStamped</td>
+      <td>巡逻中心（map 坐标系）。全图巡逻（radius=0）时该坐标不参与选点（按机器人实时位姿就近取点），可填 0,0；区域巡逻时 <code class="language-plaintext highlighter-rouge">pose.position</code> 为圆心</td>
+      <td>全图巡逻：填 0,0 即可（[全屋移动监控]）；区域巡逻：填重点区域中心坐标（如老人房、宠物活动区）（[重点区域看护]）</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">search_radius</code></td>
+      <td>float64</td>
+      <td><code class="language-plaintext highlighter-rouge">0</code>=全图巡逻；<code class="language-plaintext highlighter-rouge">&gt;0</code>=区域巡逻（候选裁剪到中心半径圆盘内，按池生成序走访）；<code class="language-plaintext highlighter-rouge">&lt;0</code> 拒绝，响应消息 <code class="language-plaintext highlighter-rouge">patrol requires search_radius &gt;= 0 (0=whole map, &gt;0=area)</code></td>
+      <td><code class="language-plaintext highlighter-rouge">0</code> → [全屋移动监控]（全区域走访，消除监控死角）；<code class="language-plaintext highlighter-rouge">&gt;0</code> → [重点区域看护]（只走访重点区域，单轮短、可重复发起）；[定时/离家值守] 两种取值均可，由上层按计划选择</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">timeout</code></td>
+      <td>float64</td>
+      <td>时间预算（秒），软超时语义及生效时机见 1.4</td>
+      <td><code class="language-plaintext highlighter-rouge">0</code> 自适应适合常规单轮；[定时/离家值守] 可显式设定会话预算，但它不会准点中断当前目标；需要按计划立即停止时另行调用 <code class="language-plaintext highlighter-rouge">stop_patrol</code>（见 2.2）。预算小于池规模所需时显式放大（见 5 排查）</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">nav_purpose</code></td>
+      <td>string</td>
+      <td>巡逻不使用（自主搜索定向导航专用），留空</td>
+      <td>无</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">patrol_loop_count</code></td>
+      <td>int64</td>
+      <td>循环遍数（仅 patrol 生效）：<code class="language-plaintext highlighter-rouge">0</code>=单遍（默认，既有行为）；<code class="language-plaintext highlighter-rouge">N&gt;0</code>=总共巡 N 遍，每遍池尽后重采样候选池并清空灰名单续巡；<code class="language-plaintext highlighter-rouge">&lt;0</code>=不限次一直循环到 <code class="language-plaintext highlighter-rouge">stop_patrol</code>。<code class="language-plaintext highlighter-rouge">timeout</code> 为整个循环会话的总预算（见 1.4）；空池早退不循环</td>
+      <td>[重点区域看护] 多轮覆盖；值守式持续巡视传负值，由上层按需停止</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">disable_arrival_spin</code></td>
+      <td>bool</td>
+      <td><code class="language-plaintext highlighter-rouge">true</code>=到点后不原地旋转 180° 扫盲区（缺省 <code class="language-plaintext highlighter-rouge">false</code>=旋转，同时失去该点 yaw 变化的到点存帧触发）</td>
+      <td>走访点朝向已覆盖关注区域、需缩短单点耗时时关闭</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">patrol_skip_cancelled_retry</code></td>
+      <td>bool</td>
+      <td><code class="language-plaintext highlighter-rouge">true</code>=不补巡被 cancel 的候选点（缺省 <code class="language-plaintext highlighter-rouge">false</code>=每遍主池尽后立刻对 cancel 点精确重导航；死点由灰名单跨遍累计 3 犯拉黑止损）</td>
+      <td>被障碍围死的点较多、补巡明显拖长总时长时开启</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">patrol_return_to_start</code></td>
+      <td>bool</td>
+      <td><code class="language-plaintext highlighter-rouge">true</code>=<code class="language-plaintext highlighter-rouge">EXHAUSTED</code> 终态前 best-effort 回到发起起点（完整位姿含朝向）；仅自然巡完触发（<code class="language-plaintext highlighter-rouge">TIMEOUT</code>/停止/<code class="language-plaintext highlighter-rouge">TRAPPED</code>/空池早退不回）；回程失败只告警不改变终态</td>
+      <td>巡逻后需回到出发位（充电桩附近、值守点）</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>响应：<code class="language-plaintext highlighter-rouge">success</code> + <code class="language-plaintext highlighter-rouge">message</code>（<code class="language-plaintext highlighter-rouge">search started</code>=已启动；<code class="language-plaintext highlighter-rouge">already running (idempotent, ...)</code>=幂等成功；重定位中返回 <code class="language-plaintext highlighter-rouge">success=false</code> 和 <code class="language-plaintext highlighter-rouge">relocating in progress</code>，不会启动巡逻，见 1.5）。</p>
+
+<blockquote>
+  <p>场景名称与主手册 <a href="../index.html#77-自主巡逻">7.7 自主巡逻</a> 场景能力表对应：[全屋移动监控] / [重点区域看护] / [定时/离家值守]。</p>
+</blockquote>
+
+<h3 id="22-explorestop_patrol">2.2 /explore/stop_patrol</h3>
+
+<p>停止当前运行中的巡逻：机器人取消当前导航目标、原地停车。</p>
+
+<p>类型 <code class="language-plaintext highlighter-rouge">std_srvs/srv/SetBool</code>，<code class="language-plaintext highlighter-rouge">data</code> 字段无语义（取值任意）。未在巡逻时返回 <code class="language-plaintext highlighter-rouge">success=true</code>（message <code class="language-plaintext highlighter-rouge">not running</code>）。</p>
+
+<h3 id="23-exploreget_search_result">2.3 /explore/get_search_result</h3>
+
+<p>查询巡逻任务的结果与进度：<strong>可随时重复调用</strong>——任务进行中返回实时中间值（<code class="language-plaintext highlighter-rouge">reason=running</code> + 当前进度），终态后返回冻结的最终统计；每次调用返回调用时刻的快照，非一次性结果，也不存历史（只反映最近一次任务）。</p>
+
+<p>类型 <code class="language-plaintext highlighter-rouge">tros_frontier_exploration/srv/SearchResult</code>：</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>字段</th>
+      <th>类型</th>
+      <th>说明</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">success</code></td>
+      <td>bool</td>
+      <td>恒为 true（无判断语义，任务状态看 <code class="language-plaintext highlighter-rouge">reason</code>）</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">reason</code></td>
+      <td>string</td>
+      <td>任务当前状态：<code class="language-plaintext highlighter-rouge">running</code>（进行中）/ <code class="language-plaintext highlighter-rouge">exhausted</code> / <code class="language-plaintext highlighter-rouge">timeout</code> / <code class="language-plaintext highlighter-rouge">cancelled</code> 等</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">goals_completed</code></td>
+      <td>int32</td>
+      <td>已处理目标数（进行中为实时值）</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">elapsed_time</code></td>
+      <td>float64</td>
+      <td>任务用时（秒；进行中为实时值，终态后为定值）</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><strong>与状态话题 <code class="language-plaintext highlighter-rouge">/explore/search_status</code> 的区别与选择</strong>：</p>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th><code class="language-plaintext highlighter-rouge">/explore/search_status</code>（话题）</th>
+      <th><code class="language-plaintext highlighter-rouge">/explore/get_search_result</code>（服务）</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>模型</td>
+      <td>推：状态变化/进度心跳时发布，订阅持续接收</td>
+      <td>拉：调用时返回一次快照</td>
+    </tr>
+    <tr>
+      <td>信息量</td>
+      <td>全：状态机各态、时间进度、终态完整分项统计</td>
+      <td>摘要：4 个结构化字段（状态原因/完成数/用时）</td>
+    </tr>
+    <tr>
+      <td>数据形式</td>
+      <td>字符串（程序消费需解析）</td>
+      <td>结构化字段（程序直接取用）</td>
+    </tr>
+    <tr>
+      <td>适用</td>
+      <td>持续监控、调试、可视化</td>
+      <td>上层应用低频查询结果、不便保持订阅的场景</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>两者可并用：上层监听 <code class="language-plaintext highlighter-rouge">search_status</code> 终态驱动流程，需要结构化数据时再调 <code class="language-plaintext highlighter-rouge">get_search_result</code>。注意 <code class="language-plaintext highlighter-rouge">get_search_result</code> 反映的是<strong>最近一次</strong>任务（新任务启动即覆盖旧值），非历史记录。判定流程见 1.3「如何判断任务状态」。</p>
+
+<h3 id="24-可视化">2.4 可视化</h3>
+
+<p>巡逻候选点与走访结果的 Foxglove marker 通道（颜色/形状/话题）见主手册 <a href="../index.html#发起和停止巡逻">发起和停止巡逻</a>。</p>
+
+<h2 id="3-参数参考">3. 参数参考</h2>
+
+<p>参数位于 <code class="language-plaintext highlighter-rouge">params.yaml</code> 的 explore 段，修改后重启 solution 生效（同主手册 4.6）：</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>参数</th>
+      <th>默认值</th>
+      <th>单位/口径</th>
+      <th>说明</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">free_pool_map_area_thr</code></td>
+      <td>20.0</td>
+      <td>m²（包围盒估算）</td>
+      <td>建池门槛：地图面积低于该值不生成候选池，发起巡逻立即 <code class="language-plaintext highlighter-rouge">EXHAUSTED</code>，附 <code class="language-plaintext highlighter-rouge">empty_reason:map_too_small</code></td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">free_pool_cell_size</code></td>
+      <td>3.0</td>
+      <td>m</td>
+      <td>采样方格边长（控制巡逻点密度）：每方格取最大 free 连通域质心作为候选</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">free_pool_max_goals</code></td>
+      <td>20</td>
+      <td>个</td>
+      <td>候选池上限：超限按最远点采样（FPS，保证截断后均匀覆盖全图）截取，直接限制单轮巡逻点数与时长</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">free_pool_min_area_ratio</code></td>
+      <td>2.0</td>
+      <td>系数</td>
+      <td>候选盘最小连通 free 面积 = ratio × π × robot_radius²，过滤碎小 free 区域</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">free_pool_kf_radius</code></td>
+      <td>1.0</td>
+      <td>m（经验值待校准）</td>
+      <td>关键帧约束半径：候选点该半径内关键帧数（mapGraph 节点位姿 = 机器人真实驶过观察过的位置）≥ <code class="language-plaintext highlighter-rouge">free_pool_kf_min_count</code> 才合格——防止 costmap 投影外推产生的”从未驶过区域”假 free 点；<code class="language-plaintext highlighter-rouge">&lt;=0</code> 禁用</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">free_pool_kf_min_count</code></td>
+      <td>1</td>
+      <td>个</td>
+      <td>关键帧约束的最少关键帧数</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>除参数外，候选池生成还会做 <strong>Nav2 路径验证</strong>（从机器人当前位置规划不到的点被剔除，仅以灰色 marker 可视化）。</p>
+
+<h2 id="4-进阶用法">4. 进阶用法</h2>
+
+<ul>
+  <li><strong>多轮巡逻</strong>：默认单遍；需要连续多轮时优先用 <code class="language-plaintext highlighter-rouge">patrol_loop_count</code>（N 遍或不限次循环，每遍重采样候选池），或仍由上层在终态后重新发起。</li>
+  <li><strong>定点返回</strong>：<code class="language-plaintext highlighter-rouge">patrol_return_to_start=true</code> 在自然巡完（<code class="language-plaintext highlighter-rouge">EXHAUSTED</code>）前 best-effort 回到发起起点，适合巡逻后需回到出发位（充电桩、值守点）的场景；超时/手动停止/被困不触发回起点。</li>
+  <li><strong>重点区域看护</strong>：区域巡逻（小半径）池小、单轮快，适合上层按计划高频重复发起。</li>
+  <li><strong>上层集成</strong>：巡逻通过 service 发起/停止、进度经话题发布——定时任务、语音助手等上层应用可按计划调用 <code class="language-plaintext highlighter-rouge">start_patrol</code> 并监听 <code class="language-plaintext highlighter-rouge">search_status</code> 终态。巡逻的产出是”走访”行为与状态统计；巡视中的异常发现可结合 solution 已有感知话题，告警推送等由上层应用实现。</li>
+</ul>
+
+<h2 id="5-问题排查">5. 问题排查</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>现象</th>
+      <th>可能原因</th>
+      <th>处置</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>发起立即 <code class="language-plaintext highlighter-rouge">EXHAUSTED</code></td>
+      <td>启动建池为 0，终态中的 <code class="language-plaintext highlighter-rouge">empty_reason</code> 标明空池阶段（见 1.2）</td>
+      <td>按原因检查地图、自由空间、区域半径或 Nav2 路径；<code class="language-plaintext highlighter-rouge">no_cand</code> 需结合建池日志确认具体过滤项</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">PATROL:n/N</code> 长时间不推进</td>
+      <td>处于 <code class="language-plaintext highlighter-rouge">WAITING_SUBMAP_FLOW</code>（子图回访接管）或 <code class="language-plaintext highlighter-rouge">SPINNING:*</code>；或取消点在等补巡（未办结不计 n，属正常）</td>
+      <td>属正常等待，观察状态串即可；长时间卡住再抓 explore 节点日志</td>
+    </tr>
+    <tr>
+      <td>终态 <code class="language-plaintext highlighter-rouge">TIMEOUT</code> 且 <code class="language-plaintext highlighter-rouge">n &lt; N</code></td>
+      <td>预算小于清单规模所需（或等待占用过多预算）</td>
+      <td>显式传大 <code class="language-plaintext highlighter-rouge">timeout</code>，或调小 <code class="language-plaintext highlighter-rouge">free_pool_max_goals</code></td>
+    </tr>
+    <tr>
+      <td>超过 <code class="language-plaintext highlighter-rouge">timeout</code> 后仍继续前往当前点</td>
+      <td>软超时不取消当前导航；默认到点旋转也会延后终态，见 1.4</td>
+      <td>等当前点结果处理后确认 <code class="language-plaintext highlighter-rouge">TIMEOUT</code>；需要立即停止时调用 <code class="language-plaintext highlighter-rouge">stop_patrol</code>，不要只依赖 <code class="language-plaintext highlighter-rouge">timeout</code></td>
+    </tr>
+    <tr>
+      <td>响应 <code class="language-plaintext highlighter-rouge">success=true</code> 但机器人不动</td>
+      <td>幂等成功——已有任务在运行</td>
+      <td>先 <code class="language-plaintext highlighter-rouge">stop_patrol</code>，再按新参数发起</td>
+    </tr>
+    <tr>
+      <td>候选点明显偏少</td>
+      <td>关键帧约束过滤（<code class="language-plaintext highlighter-rouge">free_pool_kf_radius</code>）或 Nav2 路径验证剔除</td>
+      <td>新建图区域先让机器人驶过；必要时临时调小/禁用 <code class="language-plaintext highlighter-rouge">free_pool_kf_radius</code> 观察</td>
+    </tr>
+  </tbody>
+</table>
+
+    </main>
+  </div>
+  <script>
+  (function() {
+    var toc = document.getElementById('toc');
+    var content = document.querySelector('.content');
+    var headings = content.querySelectorAll('h2, h3');
+    headings.forEach(function(h) {
+      if (!h.id) h.id = h.textContent.trim().replace(/[^\w\u4e00-\u9fff]+/g, '-').replace(/^-|-$/g, '');
+      var li = document.createElement('li');
+      li.className = h.tagName.toLowerCase() === 'h2' ? 'toc-h2' : 'toc-h3';
+      var a = document.createElement('a');
+      a.href = '#' + h.id;
+      a.textContent = h.textContent;
+      li.appendChild(a);
+      toc.appendChild(li);
+    });
+  })();
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+  (function() {
+    // Convert Jekyll-rendered <pre><code class="language-mermaid"> to <pre class="mermaid">
+    document.querySelectorAll('code.language-mermaid').forEach(function(code) {
+      var pre = code.parentElement;
+      var div = document.createElement('pre');
+      div.className = 'mermaid';
+      div.textContent = code.textContent;
+      pre.parentElement.replaceChild(div, pre);
+    });
+    mermaid.initialize({startOnLoad:true, theme:'default'});
+  })();
+  </script>
+  <script>
+  (function() {
+    // 给代码块添加复制按钮
+    document.querySelectorAll('.content pre').forEach(function(pre) {
+      if (pre.classList.contains('mermaid') || !pre.querySelector('code')) return;
+      var btn = document.createElement('button');
+      var wrapper = document.createElement('div');
+      wrapper.className = 'code-wrapper';
+      pre.parentElement.insertBefore(wrapper, pre);
+      wrapper.appendChild(pre);
+      btn.className = 'copy-btn';
+      btn.textContent = '复制';
+      btn.addEventListener('click', function() {
+        var code = pre.querySelector('code');
+        navigator.clipboard.writeText(code ? code.textContent : pre.textContent).then(function() {
+          btn.textContent = '已复制';
+          btn.classList.add('copied');
+          setTimeout(function() {
+            btn.textContent = '复制';
+            btn.classList.remove('copied');
+          }, 2000);
+        });
+      });
+      wrapper.appendChild(btn);
+    });
+    // click picture to enlarge it（lightbox）
+    var overlay = document.createElement('div');
+    overlay.className = 'img-lightbox';
+    var big = document.createElement('img');
+    overlay.appendChild(big);
+    document.body.appendChild(overlay);
+
+    function close() {
+      overlay.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+    overlay.addEventListener('click', close);
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') close();
+    });
+
+    document.querySelector('.content').addEventListener('click', function(e) {
+      var img = e.target.closest('img');
+      if (img && !img.closest('a')) {
+        big.src = img.src;
+        big.alt = img.alt || '';
+        overlay.classList.add('open');
+        document.body.style.overflow = 'hidden';
+        return;
+      }
+      // mermaid 图表放大
+      var svg = e.target.closest('.mermaid svg');
+      if (svg) {
+        var clone = svg.cloneNode(true);
+        clone.setAttribute('style', 'background: white;');
+        var svgStr = new XMLSerializer().serializeToString(clone);
+        big.src = URL.createObjectURL(new Blob([svgStr], {type: 'image/svg+xml;charset=utf-8'}));
+        big.alt = '';
+        overlay.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+    });
+  })();
+  </script>
+</body>
+</html>
