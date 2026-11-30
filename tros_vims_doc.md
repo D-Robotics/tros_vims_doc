@@ -92,7 +92,7 @@ flowchart TD
 
 ### 1.2 双目深度估计
 
-地瓜自研的采用GRU架构的双目深度估计算法，输入为双目图像数据，输出为左视图对应的视差图、深度图和点云，具有较好的数据泛化性和较高的推理效率。算法详细介绍：[双目深度算法](https://developer.d-robotics.cc/tros_doc/boxs/spatial/hobot_stereonet)。
+地瓜自研的采用GRU架构的双目深度估计算法，输入为双目图像数据，输出为左视图对应的视差图、深度图和点云，具有较好的数据泛化性和较高的推理效率。算法详细介绍：[双目深度算法](https://developer.d-robotics.cc/tros_doc/boxs/spatial/hobot_stereonet?p=RDK+X5)。
 
 | 双目左图和视差图（室内） | 双目左图和视差图（室外） | 点云 |
 | :---: | :---: | :---: |
@@ -248,7 +248,7 @@ VSLAM支持构建3D地图，可用于机器人定位以及下游导航和操作�
 
 ### 3.1 RDK X5上安装双目相机
 
-RDK Stereo Camera GS130WI 安装在RDK X5上的方法参考手册[4.2. 硬件连接](https://developer.d-robotics.cc/tros_doc/boxs/spatial/stereo_imu_cam?v=3.5.0&p=RDK+X5#42-%E7%A1%AC%E4%BB%B6%E8%BF%9E%E6%8E%A5)章节介绍。
+RDK Stereo Camera GS130WI 安装在RDK X5上的方法参考手册[4.2. 硬件连接](https://developer.d-robotics.cc/tros_doc/boxs/spatial/stereo_imu_cam?p=RDK+X5#42-%E7%A1%AC%E4%BB%B6%E8%BF%9E%E6%8E%A5)章节介绍。
 
 ### 3.2 底盘上安装 RDK X5
 
@@ -271,7 +271,7 @@ RDK Stereo Camera GS130WI 安装在RDK X5上的方法参考手册[4.2. 硬件连
 ### 4.1 系统和TROS
 
 RDK X5已安装RDK OS系统镜像，已安装TROS并升级到最新版本。
-- 系统烧录指引：如需重新烧录系统，请参考官方文档 [全镜像烧录](https://developer.d-robotics.cc/rdk_x_doc/Quick_start/install_os/rdk_x5/system_burn?v=3.5.0&p=RDK+X5) 章节。
+- 系统烧录指引：如需重新烧录系统，请参考官方文档 [全镜像烧录](https://developer.d-robotics.cc/rdk_x_doc/Quick_start/install_os/rdk_x5/system_burn?p=RDK+X5) 章节。
 - 基础环境配置参考RDK[入门配置](https://developer.d-robotics.cc/rdk_x_doc/Quick_start/configuration_wizard)
 - 安装和升级TROS参考[安装和升级TROS](https://developer.d-robotics.cc/tros_doc/Quick_start/install_tros)
 
@@ -425,11 +425,11 @@ sudo dpkg -i hobot-kernel-headers_3.0.4-20260514041655_arm64.deb hobot-boot_3.1.
 
 #### 连接硬件
 
-参考[4.2. 硬件连接](https://developer.d-robotics.cc/tros_doc/boxs/spatial/stereo_imu_cam#42-%E7%A1%AC%E4%BB%B6%E8%BF%9E%E6%8E%A5)。
+参考[4.2. 硬件连接](https://developer.d-robotics.cc/tros_doc/boxs/spatial/stereo_imu_cam?p=RDK+X5#42-%E7%A1%AC%E4%BB%B6%E8%BF%9E%E6%8E%A5)。
 
 #### 配置软件
 
-参考[RDK X5配置](https://developer.d-robotics.cc/tros_doc/boxs/spatial/stereo_imu_cam?v=3.5.0&p=RDK+X5#43-rdk-x5-%E9%85%8D%E7%BD%AE)。
+参考[RDK X5配置](https://developer.d-robotics.cc/tros_doc/boxs/spatial/stereo_imu_cam?p=RDK+X5#43-rdk-x5-%E9%85%8D%E7%BD%AE)。
 
 ### 4.6 配置生效
 
@@ -518,7 +518,7 @@ ros2 launch hobot_stereonet stereonet_model_web_visual_component_v2.4_int16_unce
 | :---: | :---: |
 | <img src="images/image_019.png" height="200"> | <img src="images/image_020.png" height="200"> |
 
-如果启动失败，请参考[双目深度算法使用手册](https://developer.d-robotics.cc/tros_doc/boxs/spatial/hobot_stereonet)排查问题。
+如果启动失败，请参考[双目深度算法使用手册](https://developer.d-robotics.cc/tros_doc/boxs/spatial/hobot_stereonet?p=RDK+X5)排查问题。
 
 > **如何验证双目相机的左右目是否连接正确** 
 当相机的左右目接反时，程序能够正常运行，但是会导致深度估计错误。
