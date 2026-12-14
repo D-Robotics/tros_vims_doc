@@ -714,6 +714,37 @@ nmcli connection modify &lt;connection&gt; 802-11-wireless.powersave 2
   </ol>
 </blockquote>
 
+<h4 id="关闭系统更新自启动">关闭系统更新自启动</h4>
+
+<p>RDK X5 的系统镜像为桌面版（Xubuntu），并默认开机自动登录桌面用户 <code class="language-plaintext highlighter-rouge">sunrise</code>。每次开机后桌面会话会自启动 <code class="language-plaintext highlighter-rouge">update-notifier</code>，它检测到可用更新时会自动拉起 <code class="language-plaintext highlighter-rouge">update-manager</code>。这两个进程与 ViMS 无关，会占用开发板的 CPU 与内存，建议关闭。</p>
+
+<p>在RDK X5上执行以下命令（以桌面自动登录用户 <code class="language-plaintext highlighter-rouge">sunrise</code> 为例，其他用户替换路径中的用户名）：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># ① 在桌面用户的自启动目录放置同名配置，覆盖系统默认项；重启后不再随桌面会话启动</span>
+<span class="nb">mkdir</span> <span class="nt">-p</span> /home/sunrise/.config/autostart
+<span class="nb">printf</span> <span class="s2">"[Desktop Entry]</span><span class="se">\n</span><span class="s2">Type=Application</span><span class="se">\n</span><span class="s2">Name=Update Notifier</span><span class="se">\n</span><span class="s2">Hidden=true</span><span class="se">\n</span><span class="s2">X-GNOME-Autostart-enabled=false</span><span class="se">\n</span><span class="s2">"</span> <span class="o">&gt;</span> /home/sunrise/.config/autostart/update-notifier.desktop
+<span class="nb">chown</span> <span class="nt">-R</span> sunrise:sunrise /home/sunrise/.config/autostart
+
+<span class="c"># ② 结束当前已在运行的进程（①重启后才生效）</span>
+pkill <span class="nt">-u</span> sunrise <span class="nt">-x</span> update-notifier
+pkill <span class="nt">-u</span> sunrise <span class="nt">-f</span> <span class="s2">"^/usr/bin/python3 /usr/bin/update-manager"</span>
+</code></pre></div></div>
+
+<p>验证（重启后执行，两条命令均无输出表示已关闭）：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>pgrep <span class="nt">-x</span> update-notifier
+pgrep <span class="nt">-f</span> <span class="s2">"^/usr/bin/python3 /usr/bin/update-manager"</span>
+</code></pre></div></div>
+
+<blockquote>
+  <p><strong>提示</strong></p>
+  <ol>
+    <li>该配置只关闭更新检查器的开机自启动，不影响手动更新（<code class="language-plaintext highlighter-rouge">apt</code> 或从桌面菜单打开更新器）；如需恢复，删除 <code class="language-plaintext highlighter-rouge">/home/sunrise/.config/autostart/update-notifier.desktop</code> 后重新登录即可。</li>
+    <li>配置文件中的 <code class="language-plaintext highlighter-rouge">Name</code> 为桌面启动项规范的必填项，不能省略；可用 <code class="language-plaintext highlighter-rouge">desktop-file-validate &lt;文件&gt;</code> 校验，无输出即合规。</li>
+    <li>执行②后进程退出需要一两秒，紧接着执行验证命令可能仍会看到 <code class="language-plaintext highlighter-rouge">update-notifier</code> 的进程号，稍后复查即可；是否不再自启动以重启后的验证结果为准。不重启也可以验证：执行 <code class="language-plaintext highlighter-rouge">systemctl restart lightdm</code> 重建桌面会话（会断开正在使用的桌面），约两分钟后再执行上面的验证命令，两条均无输出即生效。</li>
+  </ol>
+</blockquote>
+
 <h3 id="43-安装依赖">4.3 安装依赖</h3>
 
 <h4 id="安装ros功能包">安装ROS功能包</h4>

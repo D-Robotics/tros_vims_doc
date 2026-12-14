@@ -360,6 +360,35 @@ cat /sys/module/aic8800_fdrv/parameters/ps_on
 > 1. 上述配置重启后自动保持，无需重复执行；若曾通过 `ifconfig wlan0 down/up` 等绕过 NetworkManager 的方式重连WiFi，需补执行一次 `iw dev wlan0 set power_save off`。
 > 2. 关闭省电约增加零点几瓦功耗，电池供电的移动场景需自行权衡；`iw` 位于 `/sbin/iw`。
 
+#### 关闭系统更新自启动
+
+RDK X5 的系统镜像为桌面版（Xubuntu），并默认开机自动登录桌面用户 `sunrise`。每次开机后桌面会话会自启动 `update-notifier`，它检测到可用更新时会自动拉起 `update-manager`。这两个进程与 ViMS 无关，会占用开发板的 CPU 与内存，建议关闭。
+
+在RDK X5上执行以下命令（以桌面自动登录用户 `sunrise` 为例，其他用户替换路径中的用户名）：
+
+```bash
+# ① 在桌面用户的自启动目录放置同名配置，覆盖系统默认项；重启后不再随桌面会话启动
+mkdir -p /home/sunrise/.config/autostart
+printf "[Desktop Entry]\nType=Application\nName=Update Notifier\nHidden=true\nX-GNOME-Autostart-enabled=false\n" > /home/sunrise/.config/autostart/update-notifier.desktop
+chown -R sunrise:sunrise /home/sunrise/.config/autostart
+
+# ② 结束当前已在运行的进程（①重启后才生效）
+pkill -u sunrise -x update-notifier
+pkill -u sunrise -f "^/usr/bin/python3 /usr/bin/update-manager"
+```
+
+验证（重启后执行，两条命令均无输出表示已关闭）：
+
+```bash
+pgrep -x update-notifier
+pgrep -f "^/usr/bin/python3 /usr/bin/update-manager"
+```
+
+> **提示**
+> 1. 该配置只关闭更新检查器的开机自启动，不影响手动更新（`apt` 或从桌面菜单打开更新器）；如需恢复，删除 `/home/sunrise/.config/autostart/update-notifier.desktop` 后重新登录即可。
+> 2. 配置文件中的 `Name` 为桌面启动项规范的必填项，不能省略；可用 `desktop-file-validate <文件>` 校验，无输出即合规。
+> 3. 执行②后进程退出需要一两秒，紧接着执行验证命令可能仍会看到 `update-notifier` 的进程号，稍后复查即可；是否不再自启动以重启后的验证结果为准。不重启也可以验证：执行 `systemctl restart lightdm` 重建桌面会话（会断开正在使用的桌面），约两分钟后再执行上面的验证命令，两条均无输出即生效。
+
 ### 4.3 安装依赖
 
 #### 安装ROS功能包
