@@ -665,7 +665,7 @@ Foxglove上，将3D面板的参考系（Fixed frame / Display frame）设置为b
 
 | WEB可视化 | Foxglove可视化 |
 | :---: | :---: |
-| <img src="images/image_026.png" height="200"> | <img src="images/image_027.png" height="200"> |
+| <img src="images/image_026.png" height="300"> | <img src="images/image_027.png" height="300"> |
 
 #### 更新标定参数
 RDK终端将会打印如下标定结果信息：
@@ -707,22 +707,22 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 
 <img src="images/image_028.png" width="600">
 
-Foxglove上，将3D面板的参考系（Fixed frame / Display frame）设置为base_link/base_footprint，在话题列表勾选`/object_point_cloud`。在机器人前方摆放障碍物，可以看到识别出的方盒和水瓶两种障碍物的点云：
+Foxglove上，将3D面板的参考系（Fixed frame / Display frame）设置为base_link/base_footprint，在话题列表勾选`/object_point_cloud`。在机器人前方摆放障碍物，可以看到识别出的纸巾盒和水杯两种障碍物的点云：
 
 | WEB可视化 | Foxglove可视化 |
 | :---: | :---: |
-| <img src="images/image_029.png" height="200"> | <img src="images/image_030.png" height="200"> |
+| <img src="images/image_029.png" height="300"> | <img src="images/image_030.png" height="300"> |
 
 ### 6.2 底盘高度标定
 通过标定，得到底盘的高度，用于过滤高于底盘的障碍物，使机器人能够从高于底盘的障碍物下方通过（例如从桌子下面穿过）。不同工装对应的参数不同。
 
 **开始标定**
 
-底盘安装完成后，使用尺子测量底盘最上方和地面之间的高度。例如对于如下图工装，测量出来的底盘高度为0.22m。为了使机器人能够顺利从高于底盘的障碍物下方通过，选取0.25m作为底盘高度。
+底盘安装完成后，使用尺子测量底盘最上方和地面之间的高度。例如对于如下图工装，测量出来的底盘高度为0.19m。为了使机器人能够顺利从高于底盘的障碍物下方通过，选取0.22m作为底盘高度。
 
-<img src="images/image_031.jpg" width="400">
+<img src="images/image_031.jpg" width="300">
 
-标定出来的参数用于设置配置文件中参数：rtabmap_Grid_MaxObstacleHeight:="'0.25'" max_obstacle_height:=0.25。
+标定出来的参数用于设置配置文件中参数：rtabmap_Grid_MaxObstacleHeight:="'0.22'" max_obstacle_height:=0.22。
 
 ```bash
 # 打开配置文件
@@ -749,7 +749,7 @@ Foxglove上，在话题列表勾选`/object_point_cloud`打开障碍物点云的
 
 <img src="images/image_033.png" width="800">
 
-其中障碍物1离地高度0.18m（低于阈值0.25m），障碍物3离地高度0.27m（高于阈值0.25m）。可以看到地图只有障碍物1的渲染，无障碍物3，说明标定参数生效。
+其中障碍物1和障碍物2的离地高度低于阈值0.22m，障碍物3整个区域的离地高度高于阈值0.22m。可以看到地图只有障碍物1和障碍物2的渲染，无障碍物3，说明标定参数生效。
 
 ## 7. 应用示例
 
