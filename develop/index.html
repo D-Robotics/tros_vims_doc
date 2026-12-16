@@ -150,9 +150,9 @@
 
 <p>基于 <a href="https://developer.d-robotics.cc/rdkx5">D-Robotics RDK X5</a> 平台，面向室内移动机器人场景，提供软硬结合、深度优化、低成本、开箱即用的<strong>全栈纯视觉移动参考解决方案</strong>，帮助用户建立起移动机器人底层的核心和基础能力，推动智能机器人产品快速落地。支持轮式、四足、双足等不同机器人类型。</p>
 
-<p>针对室内家庭场景，移动Solution提供了无感和断点续建的建图能力，使机器人从开箱时刻起就成为家庭的一员。机器人首次启动就能够立刻和人互动，无需等待，在互动的过程中自动完成建图。同时在家庭复杂环境下能够自主避障和自动脱困，不制造麻烦。得益于Lifelong的SLAM能力，机器人在使用的过程中持续进化，越来越”懂家”，越用越聪明。使移动Solution成为家庭智能服务的隐形守护者。</p>
+<p>针对室内家庭场景，移动Solution提供了先建图、再定位导航的稳定使用流程：通过自主探索或手动遥控快速完成环境建图并保存地图，随后在定位模式下执行重定位、自主导航、巡逻、人体跟随等任务，并在家庭复杂环境下自主避障与自动脱困。移动过程中默认保持当前 SLAM 模式不变，保证建图与定位过程稳定可控；如需开启 SLAM 模式自动切换以实现无感和断点续建的建图能力，可参考 <a href="guides/slam_modes.html">SLAM 模式与子图管理深度指南</a> 按需启用。</p>
 
-<p>移动Solution包含双目深度估计、VSLAM（6DoF位姿估计、重定位、Lifelong实时3D建图）、障碍物识别、导航和避障、以及用于开发的工具箱。</p>
+<p>移动Solution包含双目深度估计、VSLAM（6DoF位姿估计、重定位、实时3D建图）、障碍物识别、导航和避障、以及用于开发的工具箱。</p>
 
 <p><strong>极简&amp;低成本硬件：</strong></p>
 
@@ -177,7 +177,7 @@
   </tbody>
 </table>
 
-<p><strong>纯视觉 &amp; Lifelong &amp; 实时 3D建图和导航效果：</strong></p>
+<p><strong>纯视觉 &amp; 实时 3D建图和导航效果：</strong></p>
 
 <p><img src="images/mapping.gif" width="900" /></p>
 
@@ -210,7 +210,7 @@
         frontier_search[frontier search]
         loop_trigger[loop closure trigger]
         reloc_strategy[relocating strategy]
-        mode_switch[mapping/localization switch]
+        mode_switch[mapping/localization switch optional]
         trapped_recovery[trapped recovery]
     end
 
@@ -275,7 +275,7 @@
 
 <h3 id="13-vslam">1.3 VSLAM</h3>
 
-<p>移动Solution中的VSLAM算法资源占用低（前端VIO占用1.5个CPU@8fps，后端回环和建图占用1个CPU），支持重定位，能够在动态场景下实时重建出场景的3D地图，可用于机器人6DoF位姿估计以及下游的导航和操作任务，同时具备Lifelong的能力。</p>
+<p>移动Solution中的VSLAM算法资源占用低（前端VIO占用1.5个CPU@8fps，后端回环和建图占用1个CPU），支持重定位，能够在动态场景下实时重建出场景的3D地图，可用于机器人6DoF位姿估计以及下游的导航和操作任务；默认采用先建图再定位的工作方式，并支持按需开启自动模式管理。</p>
 
 <h4 id="131-vio">1.3.1 VIO</h4>
 
@@ -397,16 +397,15 @@
 
 <h3 id="16-自主探索">1.6 自主探索</h3>
 
-<p>自主探索功能会实时获取机器人状态、空间状态和任务状态信息，通过自主探索环境和管理系统状态，在用户无感的情况下，高效地完成复杂的任务。
-实现开机即用（用户直接和机器人交互，无需预先建好图），越用越聪明。</p>
+<p>自主探索功能会实时获取机器人状态、空间状态和任务状态信息，在建图阶段自动探索未知区域、高效完成地图构建，并在定位阶段提供重定位与脱困支持。</p>
 
 <p>其核心功能包括：</p>
 
 <ol>
   <li>未知环境下自主探索建图 — 自动搜索地图边界frontier并导航前往，用户零干预下完成地图构建任务。</li>
-  <li>回环检测(loop closure)触发 — 自动触发回环检测，提升定位精度和地图质量。</li>
+  <li>回环检测(loop closure)触发 — 支持按需开启主动回环检测（默认关闭，依赖被动回环），提升定位精度和地图质量。</li>
   <li>重定位(relocating)策略 — 丢失定位时自动触发重定位策略，加速机器人恢复定位。</li>
-  <li>SLAM模式切换 — mapping/localization模式自动切换，实现Lifelong SLAM。详见 <a href="guides/slam_modes.html">SLAM 模式与子图管理深度指南</a>。</li>
+  <li>SLAM模式切换（默认关闭，可选开启） — 支持在 mapping/localization 模式间自动切换与子图自动管理，详见 <a href="guides/slam_modes.html">SLAM 模式与子图管理深度指南</a>。</li>
   <li>脱困(trapped recovery) — 自动识别机器人是否被困，被困时自动脱困。</li>
 </ol>
 
@@ -449,10 +448,6 @@
     <tr>
       <td style="text-align: center">运行时latency统计工具</td>
       <td>统计时间窗口内功能模块的latency，包括模块的输出帧率，输入、处理和输出的平均、最大和最小延迟等数据，用于识别和优化系统pipeline的latency瓶颈。</td>
-    </tr>
-    <tr>
-      <td style="text-align: center">rviz hud</td>
-      <td>将机器人的关键行为和系统状态信息，以overlay的形式在rviz上渲染。需启动时带<code class="language-plaintext highlighter-rouge">run_rviz=True</code>（默认<code class="language-plaintext highlighter-rouge">run_foxglove=True</code>时不启动）；hud信息来源为<code class="language-plaintext highlighter-rouge">/tros_diagnostics</code>话题，Foxglove模式下可订阅该话题查看同等信息。</td>
     </tr>
     <tr>
       <td style="text-align: center">在线数据trigger &amp; recorder</td>
@@ -531,7 +526,7 @@
 
 <p>注3：包含双目数据采集、双目深度估计算法、VIO、视觉语义障碍物识别算法和通用障碍物识别算法，<strong>图像采集频率6fps</strong>，gdc硬件resize。</p>
 
-<p>注4：包含自主探索（explore 15%）、状态监控（tros_stat_monitor 11%）、slam_relocalization_helper（4%）等功能。不包含 websocket、bridge、ros2launch 等工具进程（合计MEM占用约 194MB）。可视化开关影响板端进程组成：<code class="language-plaintext highlighter-rouge">run_rviz=True</code> 时板端额外运行 rviz2 进程，<code class="language-plaintext highlighter-rouge">run_foxglove=True</code>（默认）时板端运行 foxglove_bridge 进程。</p>
+<p>注4：包含自主探索（explore 15%）、状态监控（tros_stat_monitor 11%）、slam_relocalization_helper（4%）等功能。不包含 websocket、bridge、ros2launch 等工具进程（合计MEM占用约 194MB）。可视化功能全部关闭：<code class="language-plaintext highlighter-rouge">run_rviz=False run_foxglove=False</code>。</p>
 
 <p>统计命令：</p>
 
@@ -901,7 +896,9 @@ ros2 run foxglove_bridge foxglove_bridge
 
 <div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
 <span class="nb">source</span> /userdata/vims/install/local_setup.bash 
-ros2 launch hobot_stereonet stereonet_model_web_visual_component_v2.4_int16_uncertainty.launch.py mipi_image_width:<span class="o">=</span>640 mipi_image_height:<span class="o">=</span>352 mipi_rotation:<span class="o">=</span>0.0 mipi_cal_alpha:<span class="o">=</span>0.0 need_rectify:<span class="o">=</span>False mipi_image_framerate:<span class="o">=</span>20.0
+ros2 launch hobot_stereonet stereonet_model_web_visual_component_v2.4_int16_uncertainty.launch.py <span class="se">\</span>
+mipi_image_width:<span class="o">=</span>640 mipi_image_height:<span class="o">=</span>352 mipi_rotation:<span class="o">=</span>0.0 mipi_cal_alpha:<span class="o">=</span>0.0 <span class="se">\</span>
+need_rectify:<span class="o">=</span>False mipi_image_framerate:<span class="o">=</span>20.0
 </code></pre></div></div>
 
 <p>启动成功后，运行终端输出帧率统计信息（左下图）。PC端打开网页浏览器查看左目RGB图和深度图（右下图），在浏览器输入 <code class="language-plaintext highlighter-rouge">http://ip:8000</code> (图中IP为RDK的WIFI IP地址，例如192.168.1.100)。</p>
@@ -1058,7 +1055,12 @@ vi <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--s
 
 <div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
 <span class="nb">source</span> /userdata/vims/install/local_setup.bash 
-<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="nv">stereonet_pub_web</span><span class="o">=</span>True <span class="nv">run_perc</span><span class="o">=</span>False <span class="nv">run_slam</span><span class="o">=</span>False <span class="nv">run_nav</span><span class="o">=</span>False <span class="nv">run_explore</span><span class="o">=</span>False <span class="nv">run_mask_depth</span><span class="o">=</span>False <span class="nv">pcl_process_mode</span><span class="o">=</span>1 <span class="nv">pcl_in_pcl_frame_id</span><span class="o">=</span>camera_link <span class="nv">pcl_out_pcl_frame_id</span><span class="o">=</span>camera_link <span class="nv">pcl_filter_max_x</span><span class="o">=</span>1.0 <span class="nv">pcl_filter_max_y</span><span class="o">=</span>0.5 <span class="nv">pcl_filter_min_y</span><span class="o">=</span><span class="nt">-0</span>.5 <span class="nv">pcl_filter_min_z</span><span class="o">=</span><span class="nt">-1</span>.0 <span class="nv">max_obstacle_height</span><span class="o">=</span>2.0 <span class="nv">run_rviz</span><span class="o">=</span>True <span class="nv">run_foxglove</span><span class="o">=</span>False bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
+<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="se">\</span>
+<span class="nv">stereonet_pub_web</span><span class="o">=</span>True <span class="nv">run_perc</span><span class="o">=</span>False <span class="nv">run_slam</span><span class="o">=</span>False <span class="nv">run_nav</span><span class="o">=</span>False <span class="nv">run_explore</span><span class="o">=</span>False <span class="nv">run_mask_depth</span><span class="o">=</span>False <span class="se">\</span>
+<span class="nv">pcl_process_mode</span><span class="o">=</span>1 <span class="nv">pcl_in_pcl_frame_id</span><span class="o">=</span>camera_link <span class="nv">pcl_out_pcl_frame_id</span><span class="o">=</span>camera_link <span class="se">\</span>
+<span class="nv">pcl_filter_max_x</span><span class="o">=</span>1.0 <span class="nv">pcl_filter_max_y</span><span class="o">=</span>0.5 <span class="nv">pcl_filter_min_y</span><span class="o">=</span><span class="nt">-0</span>.5 <span class="nv">pcl_filter_min_z</span><span class="o">=</span><span class="nt">-1</span>.0 <span class="nv">max_obstacle_height</span><span class="o">=</span>2.0 <span class="se">\</span>
+<span class="nv">run_rviz</span><span class="o">=</span>True <span class="nv">run_foxglove</span><span class="o">=</span>False <span class="se">\</span>
+bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
 </code></pre></div></div>
 
 <p>此时PC打开WEB浏览器（chrome/firefox/edge）输入 http://IP:8000（IP为RDK IP地址），能够查看到相机画面。
@@ -1110,7 +1112,11 @@ vi <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--s
 
 <div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
 <span class="nb">source</span> /userdata/vims/install/local_setup.bash 
-<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="nv">stereonet_pub_web</span><span class="o">=</span>True <span class="nv">pcl_en_debug</span><span class="o">=</span>True <span class="nv">run_perc</span><span class="o">=</span>False <span class="nv">run_slam</span><span class="o">=</span>False <span class="nv">run_nav</span><span class="o">=</span>False <span class="nv">run_explore</span><span class="o">=</span>False <span class="nv">run_mask_depth</span><span class="o">=</span>False <span class="nv">pcl_filter_max_y</span><span class="o">=</span>0.5 <span class="nv">pcl_filter_min_y</span><span class="o">=</span><span class="nt">-0</span>.5 <span class="nv">run_rviz</span><span class="o">=</span>True <span class="nv">run_foxglove</span><span class="o">=</span>False bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
+<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="se">\</span>
+<span class="nv">stereonet_pub_web</span><span class="o">=</span>True <span class="nv">pcl_en_debug</span><span class="o">=</span>True <span class="nv">run_perc</span><span class="o">=</span>False <span class="nv">run_slam</span><span class="o">=</span>False <span class="nv">run_nav</span><span class="o">=</span>False <span class="nv">run_explore</span><span class="o">=</span>False <span class="nv">run_mask_depth</span><span class="o">=</span>False <span class="se">\</span>
+<span class="nv">pcl_filter_max_y</span><span class="o">=</span>0.5 <span class="nv">pcl_filter_min_y</span><span class="o">=</span><span class="nt">-0</span>.5 <span class="se">\</span>
+<span class="nv">run_rviz</span><span class="o">=</span>True <span class="nv">run_foxglove</span><span class="o">=</span>False <span class="se">\</span>
+bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
 </code></pre></div></div>
 
 <p>终端输出如下log，说明标定正确：</p>
@@ -1158,7 +1164,10 @@ vi <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--s
 
 <div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
 <span class="nb">source</span> /userdata/vims/install/local_setup.bash
-<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="nv">stereonet_pub_web</span><span class="o">=</span>True <span class="nv">run_nav</span><span class="o">=</span>False <span class="nv">run_explore</span><span class="o">=</span>False <span class="nv">rtabmap_Grid_3D</span><span class="o">=</span><span class="s2">"'true'"</span> <span class="nv">run_rviz</span><span class="o">=</span>True <span class="nv">run_foxglove</span><span class="o">=</span>False bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
+<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="se">\</span>
+<span class="nv">stereonet_pub_web</span><span class="o">=</span>True <span class="nv">localization</span><span class="o">=</span>False <span class="nv">run_nav</span><span class="o">=</span>False <span class="nv">run_explore</span><span class="o">=</span>False <span class="nv">rtabmap_Grid_3D</span><span class="o">=</span><span class="s2">"'true'"</span> <span class="se">\</span>
+<span class="nv">run_rviz</span><span class="o">=</span>True <span class="nv">run_foxglove</span><span class="o">=</span>False <span class="se">\</span>
+bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
 </code></pre></div></div>
 
 <p>RVIZ上打开障碍物点云的渲染，如下图：</p>
@@ -1274,30 +1283,62 @@ vi <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--s
 
 <h4 id="启动vio">启动VIO</h4>
 
-<p>打开RDK X5终端，运行如下命令，包含双目深度估计，VIO，rviz可视化：</p>
+<p>打开RDK X5终端，运行如下命令，包含双目深度估计，VIO，Foxglove可视化：</p>
 
 <div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
 <span class="nb">source</span> /userdata/vims/install/local_setup.bash
-<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="nv">odom_type</span><span class="o">=</span>vio <span class="nv">stereonet_pub_web</span><span class="o">=</span>True <span class="nv">run_pcl2grid</span><span class="o">=</span>False <span class="nv">run_rviz</span><span class="o">=</span>True <span class="nv">run_foxglove</span><span class="o">=</span>False <span class="nv">run_perc</span><span class="o">=</span>False <span class="nv">run_slam</span><span class="o">=</span>False <span class="nv">run_nav</span><span class="o">=</span>False <span class="nv">run_explore</span><span class="o">=</span>False <span class="nv">run_mask_depth</span><span class="o">=</span>False bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
+<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="se">\</span>
+<span class="nv">odom_type</span><span class="o">=</span>vio <span class="nv">stereonet_pub_web</span><span class="o">=</span>True <span class="nv">run_pcl2grid</span><span class="o">=</span>False <span class="se">\</span>
+<span class="nv">run_perc</span><span class="o">=</span>False <span class="nv">run_slam</span><span class="o">=</span>False <span class="nv">run_nav</span><span class="o">=</span>False <span class="nv">run_explore</span><span class="o">=</span>False <span class="nv">run_mask_depth</span><span class="o">=</span>False <span class="se">\</span>
+bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
 </code></pre></div></div>
 
-<h4 id="配置rviz">配置RVIZ</h4>
-<p>RVIZ上，将坐标系设置为base_link，勾选traj_odom，并选择topic为/drobotics_vio/pathimu。</p>
+<h4 id="配置foxglove">配置Foxglove</h4>
+<p>启动后foxglove bridge会随solution自动运行，无需手动启动。</p>
 
-<p><img src="images/image_035.png" width="400" /></p>
+<ol>
+  <li>PC端打开 Foxglove Studio 连接 RDK X5，并导入套件自带的 layout 配置文件，方法见 <a href="#48-使用-foxglove-展示">4.8 使用 Foxglove 展示</a> 章节。</li>
+  <li>在3D面板左侧<strong>话题</strong>列表中勾选<code class="language-plaintext highlighter-rouge">/drobotics_vio/pathimu</code>，显示VIO轨迹。</li>
+  <li>将3D面板<strong>参考系</strong>的 <code class="language-plaintext highlighter-rouge">Fixed frame</code> 和 <code class="language-plaintext highlighter-rouge">Display frame</code> 设置为 <code class="language-plaintext highlighter-rouge">base_link</code> 。</li>
+</ol>
 
-<h4 id="启动键盘控制">启动键盘控制</h4>
-<p>打开RDK X5终端，运行如下命令，启动键盘控制功能包，用于使用键盘控制机器人移动：</p>
+<h4 id="远程操纵面板">远程操纵面板</h4>
+<p>导入套件layout后，Foxglove中已包含「远程操纵」面板，无需额外配置。使用该面板遥控机器人移动：点击方向键控制机器人前进、后退、左转、右转，松开后停止。</p>
 
-<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
-ros2 run teleop_twist_keyboard teleop_twist_keyboard
-</code></pre></div></div>
+<p>面板以 10 Hz 向 <code class="language-plaintext highlighter-rouge">/cmd_vel</code> 话题发布 <code class="language-plaintext highlighter-rouge">geometry_msgs/Twist</code> 速度指令，各方向对应的速度为：</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">方向键</th>
+      <th style="text-align: left">速度</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center">▲（前进）</td>
+      <td style="text-align: left">线速度 x = 0.3 m/s</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">▼（后退）</td>
+      <td style="text-align: left">线速度 x = −0.3 m/s</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">◀（左转）</td>
+      <td style="text-align: left">角速度 z = 0.8 rad/s</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">▶（右转）</td>
+      <td style="text-align: left">角速度 z = −0.8 rad/s</td>
+    </tr>
+  </tbody>
+</table>
 
 <p><strong>测试</strong></p>
 
-<p>使用键盘控制机器人移动，rviz上将会渲染机器人移动轨迹：</p>
+<p>使用「远程操纵」面板遥控机器人移动，Foxglove上将会渲染机器人移动轨迹：</p>
 
-<p><img src="images/image_036.png" width="600" /></p>
+<p><img src="images/vio.gif" width="900" /></p>
 
 <h3 id="73-vslam建图">7.3 VSLAM建图</h3>
 
@@ -1305,89 +1346,142 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard
 
 <h4 id="启动solution">启动solution</h4>
 
-<p>打开RDK X5终端，运行如下命令，包含环境感知，VSLAM，导航，自主探索建图，rviz可视化：</p>
+<p>打开RDK X5终端，运行如下命令，包含环境感知，VSLAM，导航，自主探索建图，Foxglove可视化：</p>
 
 <div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
 <span class="nb">source</span> /userdata/vims/install/local_setup.bash
 <span class="nb">mkdir</span> <span class="nt">-p</span> /userdata/rtabmap/ 
-<span class="c"># 删除地图文件</span>
-<span class="nb">rm</span> /userdata/rtabmap/office.db<span class="k">*</span>
-<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="nv">run_rviz</span><span class="o">=</span>True <span class="nv">run_foxglove</span><span class="o">=</span>False bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
+
+<span class="c"># 删除旧地图文件（重建地图时执行；明确列出三个文件，避免 office.db* 连带删除备份）</span>
+<span class="nb">rm</span> <span class="nt">-f</span> /userdata/rtabmap/office.db /userdata/rtabmap/office.db-shm /userdata/rtabmap/office.db-wal
+
+<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="se">\</span>
+<span class="nv">localization</span><span class="o">=</span>False <span class="se">\</span>
+bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
 </code></pre></div></div>
+
+<p>启动完成后 Foxglove 端的渲染：</p>
+
+<p><img src="images/image_040.png" width="900" /></p>
+
+<p>建图涉及的面板如下（面板布局见上图）：</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">面板</th>
+      <th style="text-align: left">作用</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left"><code class="language-plaintext highlighter-rouge">StartMapping</code></td>
+      <td style="text-align: left">启动自主探索建图：机器人开始驶向地图边界（前沿）</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><code class="language-plaintext highlighter-rouge">StartOptimizeMap</code></td>
+      <td style="text-align: left">启动地图优化：在已建图区域内行驶补充收集关键帧，提升地图质量</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><code class="language-plaintext highlighter-rouge">StopMapping</code></td>
+      <td style="text-align: left">停止自主探索建图：取消当前导航目标，状态回到 <code class="language-plaintext highlighter-rouge">IDLE</code></td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><code class="language-plaintext highlighter-rouge">Pause</code></td>
+      <td style="text-align: left">暂停探索：当前探索目标位置加入灰名单</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><code class="language-plaintext highlighter-rouge">Resume</code></td>
+      <td style="text-align: left">继续探索：选择一个新的目标位置继续探索</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><code class="language-plaintext highlighter-rouge">/explore/status</code></td>
+      <td style="text-align: left">显示探索状态与事件：<code class="language-plaintext highlighter-rouge">IDLE</code>（待启动）/ <code class="language-plaintext highlighter-rouge">EXPLORING</code>（探索中）/ <code class="language-plaintext highlighter-rouge">PAUSED</code>（暂停），以及每个导航目标的开始/结果事件</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><code class="language-plaintext highlighter-rouge">/tros_diagnostics</code></td>
+      <td style="text-align: left">显示建图统计：<code class="language-plaintext highlighter-rouge">slam: MAPPING</code>（当前为建图模式）、子图连通数、<code class="language-plaintext highlighter-rouge">map known area</code>（已建图面积）、<code class="language-plaintext highlighter-rouge">unlc traj</code>（未闭合轨迹长度）等</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><code class="language-plaintext highlighter-rouge">远程操纵</code></td>
+      <td style="text-align: left">手动遥控机器人前后左右移动（发布 <code class="language-plaintext highlighter-rouge">/cmd_vel</code>），用于手动控制建图</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><code class="language-plaintext highlighter-rouge">/image_jpeg</code></td>
+      <td style="text-align: left">相机实时画面</td>
+    </tr>
+  </tbody>
+</table>
 
 <blockquote>
   <p><strong>提示</strong></p>
+
   <ol>
-    <li>当Rviz上渲染出地图，并且Exploration状态为IDLE时，表示启动完成，可以开始启动自主探索建图。</li>
-    <li>建图过程中，rviz上（下图）会渲染地图面积（map known area）和未闭合轨迹长度（unlc traj）。</li>
-    <li>默认不主动回环（en_search_loop_closure 为 False），回环依赖建图过程中自然发生。如需开启”未闭合轨迹超过 search_loop_closure_thr 米时自动暂停自主探索，控制机器人回到已建图区域使其发生回环”，将 params.yaml 中的 en_search_loop_closure 设为 True。</li>
-    <li>发生回环后，rviz上将会刷新回环发生时刻，以及轨迹长度。完成建图后，如发现地图存在偏移或者其他明显错误，需要通过导航或者手动控制机器人到错误地图处更新地图。</li>
-    <li>默认关闭3D建图，启动建图时使用参数打开：rtabmap_Grid_3D=”‘true’“。开启3D建图将会导致回环检测速度显著变慢，请根据实际需求选择是否开启3D建图。</li>
+    <li>启动建图必须显式指定 <code class="language-plaintext highlighter-rouge">localization=False</code>（<code class="language-plaintext highlighter-rouge">params.yaml</code> 默认 <code class="language-plaintext highlighter-rouge">localization: True</code>）；建图过程中固定保持建图模式，不自动切换为定位模式，也不会在正常移动中主动新建子图。</li>
+    <li>默认使用 PC 端 Foxglove 进行渲染，Foxglove 连接开发板的方法见 <a href="#48-使用-foxglove-展示">4.8 使用 Foxglove 展示</a>）。将3D面板<strong>参考系</strong>的 <code class="language-plaintext highlighter-rouge">Fixed frame</code> 和 <code class="language-plaintext highlighter-rouge">Display frame</code> 设置为 <code class="language-plaintext highlighter-rouge">map</code> 。</li>
+    <li>当Foxglove上渲染出地图，并且<code class="language-plaintext highlighter-rouge">/explore/status</code>面板的<code class="language-plaintext highlighter-rouge">data</code>为IDLE时，表示启动完成，可以开始启动自主探索建图或手动遥控建图。</li>
+    <li>建图过程中，Foxglove上<code class="language-plaintext highlighter-rouge">tros_diagnostics</code>面板会显示地图面积（map known area）。</li>
+    <li>完成建图后，如发现地图存在偏移或者其他明显错误，需要通过导航或者手动控制机器人到错误地图处更新地图。</li>
+    <li><strong>保存地图</strong>：建图完成后，在启动终端按 <code class="language-plaintext highlighter-rouge">Ctrl-C</code> 优雅退出，等待程序完成保存并将地图写入 <code class="language-plaintext highlighter-rouge">/userdata/rtabmap/office.db</code>（请勿直接断电或 <code class="language-plaintext highlighter-rouge">kill -9</code> 强杀，否则可能丢失地图数据），之后即可进入 <a href="#74-导航和避障">7.4 导航和避障</a> 使用该地图启动定位导航。</li>
+    <li>默认关闭3D建图，启动建图时使用参数打开：<code class="language-plaintext highlighter-rouge">rtabmap_Grid_3D="'true'"</code>。开启3D建图将会导致回环检测速度显著变慢，请根据实际需求选择是否开启3D建图。</li>
+    <li><strong>地图优化</strong>：建议自主探索建图完成后，启动地图优化，提升地图质量。</li>
   </ol>
-
 </blockquote>
-
-<table>
-  <thead>
-    <tr>
-      <th style="text-align: center">启动完成后rviz端的渲染</th>
-      <th style="text-align: center">自主探索建图中rviz端的渲染</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td style="text-align: center"><img src="images/image_040.png" height="300" /></td>
-      <td style="text-align: center"><img src="images/image_041.png" height="300" /></td>
-    </tr>
-  </tbody>
-</table>
-
-<h4 id="配置rviz-1">配置RVIZ</h4>
-
-<p>RVIZ上，将坐标系设置为map。</p>
 
 <h4 id="自主探索建图">自主探索建图</h4>
 
-<p>在RVIZ上启动自主探索建图：</p>
+<p>通过<code class="language-plaintext highlighter-rouge">StartMapping</code>面板启动自主探索建图后， Foxglove 端的渲染：</p>
 
-<table>
-  <thead>
-    <tr>
-      <th style="text-align: center">rviz自主探索建图按键说明</th>
-      <th style="text-align: center">自主探索建图过程</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td style="text-align: center"><img src="images/image_042.png" height="300" /></td>
-      <td style="text-align: center"><img src="images/image_043.gif" height="300" /></td>
-    </tr>
-  </tbody>
-</table>
+<p><img src="images/image_042.png" width="900" /></p>
 
 <blockquote>
-  <p>提示</p>
-  <ol>
-    <li>自主探索建图过程中，选择Pause（暂停）按键将会暂停探索，并将本次探索目标位置加入灰名单，选择Resume（继续）按键将会选择一个新的目标位置进行探索。</li>
-    <li>当所有目标都探索完成后，将会清除灰名单中的目标。</li>
-    <li>自主探索建图过程中，如果需要跳过当前探索目标，可以使用Pause（暂停）功能。</li>
-  </ol>
+  <p>提示 
+自主探索建图过程中，选择Pause（暂停）按键将会暂停探索，并将本次探索目标位置加入灰名单，选择Resume（继续）按键将会选择一个新的目标位置进行探索。如果需要跳过当前探索目标，可以使用Pause（暂停）功能。</p>
 
 </blockquote>
 
 <h4 id="手动控制建图">手动控制建图</h4>
 
-<p>打开终端，启动键盘控制功能包，使用键盘控制机器人移动实现建图：</p>
+<p><strong>方式一：Foxglove「远程操纵」面板</strong></p>
+
+<p>使用 Foxglove 中的「远程操纵」面板遥控机器人移动实现建图（面板布局见上图）：点击方向键控制机器人前进、后退、左转、右转，松开后停止。</p>
+
+<p>面板以 10 Hz 向 <code class="language-plaintext highlighter-rouge">/cmd_vel</code> 话题发布 <code class="language-plaintext highlighter-rouge">geometry_msgs/Twist</code> 速度指令，各方向对应的速度为：</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">方向键</th>
+      <th style="text-align: left">速度</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center">▲（前进）</td>
+      <td style="text-align: left">线速度 x = 0.3 m/s</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">▼（后退）</td>
+      <td style="text-align: left">线速度 x = −0.3 m/s</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">◀（左转）</td>
+      <td style="text-align: left">角速度 z = 0.8 rad/s</td>
+    </tr>
+    <tr>
+      <td style="text-align: center">▶（右转）</td>
+      <td style="text-align: left">角速度 z = −0.8 rad/s</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><strong>方式二：键盘控制</strong></p>
+
+<p>打开终端，启动键盘控制功能包，发布 <code class="language-plaintext highlighter-rouge">/cmd_vel</code> 话题，使用键盘控制机器人移动实现建图：</p>
 
 <div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
 ros2 run teleop_twist_keyboard teleop_twist_keyboard 
 </code></pre></div></div>
-
-<p><strong>地图面积</strong></p>
-
-<p>建图过程中，rviz上将会实时显示地图面积：</p>
-
-<p><img src="images/image_044.png" width="600" /></p>
 
 <h3 id="74-导航和避障">7.4 导航和避障</h3>
 
@@ -1395,30 +1489,46 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard
 
 <h4 id="启动solution-1">启动solution</h4>
 
-<p>打开RDK X5终端，运行如下命令，包含环境感知，VSLAM，导航，重定位，rviz可视化：</p>
+<p>打开RDK X5终端，运行如下命令，包含环境感知，VSLAM，导航，重定位、Foxglove可视化：</p>
 
 <div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
 <span class="nb">source</span> /userdata/vims/install/local_setup.bash
-<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="nv">run_rviz</span><span class="o">=</span>True <span class="nv">run_foxglove</span><span class="o">=</span>False bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
+<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="se">\</span>
+<span class="nv">localization</span><span class="o">=</span>True <span class="se">\</span>
+bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
 </code></pre></div></div>
 
 <blockquote>
-  <p><strong>提示</strong> 
-建图和定位两种模式的启动命令相同，solution内部根据当前环境和系统状态，自动切换模式。</p>
-
+  <p><strong>提示</strong></p>
+  <ol>
+    <li>本方案采用<strong>先建图再定位</strong>的使用方式：运行本节前请先按 <a href="#73-vslam建图">7.3 VSLAM建图</a> 完成建图并保存 <code class="language-plaintext highlighter-rouge">/userdata/rtabmap/office.db</code>；地图文件不存在时请勿以定位模式（<code class="language-plaintext highlighter-rouge">localization=True</code>）启动。</li>
+    <li>定位模式下运行期间固定保持定位模式，不会自动切回建图模式，也不会在移动过程中主动新建子图；如需开启自动模式切换与子图管理，详见 <a href="guides/slam_modes.html">SLAM 模式与子图管理深度指南</a>。</li>
+  </ol>
 </blockquote>
 
 <h4 id="启动时重定位">启动时重定位</h4>
 
-<p>定位模式下，SLAM启动后，机器人将会自动进入到重定位状态，定位成功后RVIZ上显示如下启动重定位成功信息：</p>
+<p>定位模式下，SLAM启动后，机器人将会自动进入到重定位状态。定位成功后，Foxglove 的 <code class="language-plaintext highlighter-rouge">/explore/status</code> 面板将会显示重定位成功信息（<code class="language-plaintext highlighter-rouge">Relocate successfully (largest-component anchored), time cost X seconds</code>），同时 <code class="language-plaintext highlighter-rouge">/tros_diagnostics</code> 面板中 <code class="language-plaintext highlighter-rouge">slam:</code> 变为 <code class="language-plaintext highlighter-rouge">LOCALIZATION</code>：</p>
 
-<p><img src="images/image_046.png" width="400" /></p>
+<blockquote>
+  <p><strong>提示</strong>
+若启动重定位超时失败（在已有地图中未能匹配到回环），系统不会自动切回建图模式，机器人会停留在重定位失败状态（<code class="language-plaintext highlighter-rouge">/explore/status</code> 面板显示 <code class="language-plaintext highlighter-rouge">RELOCATING_FAILED</code>）。请将机器人移动至已建图且视觉特征明显的区域后，调用以下命令重新触发重定位，或重启 solution：</p>
+
+  <div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>ros2 service call /slam_helper/start_relocating std_srvs/srv/Empty
+</code></pre></div>  </div>
+</blockquote>
 
 <h4 id="导航效果">导航效果</h4>
 
-<p>在RVIZ上选择导航的目标点，导航过程和完成后的结果如下：</p>
+<p>在 Foxglove 的 3D 面板工具栏中选择「Publish pose」工具，在地图上点击目标点位置，机器人即开始导航；导航过程中 3D 面板会实时渲染规划的全局和局部路径、全局和局部代价地图，<code class="language-plaintext highlighter-rouge">/explore/status</code> 面板显示 <code class="language-plaintext highlighter-rouge">goal_started</code> / <code class="language-plaintext highlighter-rouge">goal_result</code> 事件，导航过程和完成后的结果如下：</p>
 
 <p><img src="images/image_049.gif" width="900" /></p>
+
+<blockquote>
+  <p><strong>提示</strong>
+导航过程中可以使用 <code class="language-plaintext highlighter-rouge">Pause</code> 面板停止导航（取消当前导航目标，机器人停止移动）；停止后重新点击目标点即可再次导航。</p>
+
+</blockquote>
 
 <h3 id="75-手持建图">7.5 手持建图</h3>
 
@@ -1429,7 +1539,7 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard
     <p>参考<a href="#31-rdk-x5上安装双目相机">RDK X5上安装双目相机</a>和<a href="#4-软件配置">软件配置</a>章节完成相机的安装和配置。</p>
   </li>
   <li>
-    <p>打开RDK X5终端，运行如下命令，包含base_link和base_footprint之间的tf变换，环境感知，VSLAM，rviz可视化：</p>
+    <p>打开RDK X5终端，运行如下命令，包含base_link和base_footprint之间的tf变换，环境感知，VSLAM，Foxglove可视化：</p>
   </li>
 </ul>
 
@@ -1438,7 +1548,10 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard
 
 ros2 run tf2_ros static_transform_publisher <span class="nt">--frame-id</span> base_link <span class="nt">--child-frame-id</span> base_footprint <span class="nt">--z</span> <span class="nt">-0</span>.0 &amp;
 
-<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="nv">rtabmap_Grid_3D</span><span class="o">=</span><span class="s2">"'true'"</span> <span class="nv">rtabmap_Grid_MaxObstacleHeight</span><span class="o">=</span><span class="s2">"'0.75'"</span> <span class="nv">run_pcl2grid</span><span class="o">=</span>False <span class="nv">run_nav</span><span class="o">=</span>False <span class="nv">run_explore</span><span class="o">=</span>False <span class="nv">localization</span><span class="o">=</span>False <span class="nv">run_rviz</span><span class="o">=</span>True <span class="nv">run_foxglove</span><span class="o">=</span>False bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
+<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="se">\</span>
+<span class="nv">rtabmap_Grid_3D</span><span class="o">=</span><span class="s2">"'true'"</span> <span class="nv">rtabmap_Grid_MaxObstacleHeight</span><span class="o">=</span><span class="s2">"'0.75'"</span> <span class="se">\</span>
+<span class="nv">run_pcl2grid</span><span class="o">=</span>False <span class="nv">run_nav</span><span class="o">=</span>False <span class="nv">run_explore</span><span class="o">=</span>False <span class="nv">localization</span><span class="o">=</span>False <span class="se">\</span>
+bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
 
 </code></pre></div></div>
 
@@ -1466,20 +1579,30 @@ ros2 run tf2_ros static_transform_publisher <span class="nt">--frame-id</span> b
 
 <h5 id="1启动solution">（1）启动solution</h5>
 
-<p>在 RDK X5 终端运行如下命令，启动环境感知、VSLAM、Nav2，与<a href="#74-导航和避障">7.4 导航和避障</a>启动命令一致：</p>
+<p>在 RDK X5 终端运行如下命令，启动环境感知、VSLAM、Nav2（两种启动方式按是否已有地图选择）：</p>
+
+<ul>
+  <li><strong>已有地图（定位模式跟随，与 <a href="#74-导航和避障">7.4 导航和避障</a> 一致）</strong>：</li>
+</ul>
 
 <div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
 <span class="nb">source</span> /userdata/vims/install/local_setup.bash
 <span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="se">\</span>
-<span class="nv">run_rviz</span><span class="o">=</span>False <span class="nv">run_foxglove</span><span class="o">=</span>True <span class="se">\</span>
+<span class="nv">localization</span><span class="o">=</span>True <span class="se">\</span>
 bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
 </code></pre></div></div>
 
-<blockquote>
-  <p><strong>注意</strong> 
-以上命令使用 Foxglove 可视化；如需使用 rviz，请改用 <code class="language-plaintext highlighter-rouge">run_rviz=True run_foxglove=False</code> 。</p>
+<ul>
+  <li><strong>无预先建图（建图模式，边跟随边建图）</strong>（如需重建地图，请先按 <a href="#73-vslam建图">7.3 VSLAM建图</a> 删除旧 <code class="language-plaintext highlighter-rouge">/userdata/rtabmap/office.db</code> 及其 <code class="language-plaintext highlighter-rouge">-shm</code>/<code class="language-plaintext highlighter-rouge">-wal</code> 文件）：</li>
+</ul>
 
-</blockquote>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
+<span class="nb">source</span> /userdata/vims/install/local_setup.bash
+<span class="nb">mkdir</span> <span class="nt">-p</span> /userdata/rtabmap/
+<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="se">\</span>
+<span class="nv">localization</span><span class="o">=</span>False <span class="se">\</span>
+bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
+</code></pre></div></div>
 
 <h5 id="2启动跟随服务">（2）启动跟随服务</h5>
 
@@ -1677,7 +1800,7 @@ ros2 launch tros_person_following tros_person_following.launch.py enable_perc_re
 <div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
 <span class="nb">source</span> /userdata/vims/install/local_setup.bash
 <span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="se">\</span>
-<span class="nv">run_rviz</span><span class="o">=</span>False <span class="nv">run_foxglove</span><span class="o">=</span>True <span class="se">\</span>
+<span class="nv">localization</span><span class="o">=</span>True <span class="se">\</span>
 bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
 </code></pre></div></div>
 

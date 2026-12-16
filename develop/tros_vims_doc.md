@@ -4,9 +4,9 @@
 
 基于 [D-Robotics RDK X5](https://developer.d-robotics.cc/rdkx5) 平台，面向室内移动机器人场景，提供软硬结合、深度优化、低成本、开箱即用的**全栈纯视觉移动参考解决方案**，帮助用户建立起移动机器人底层的核心和基础能力，推动智能机器人产品快速落地。支持轮式、四足、双足等不同机器人类型。
 
-针对室内家庭场景，移动Solution提供了无感和断点续建的建图能力，使机器人从开箱时刻起就成为家庭的一员。机器人首次启动就能够立刻和人互动，无需等待，在互动的过程中自动完成建图。同时在家庭复杂环境下能够自主避障和自动脱困，不制造麻烦。得益于Lifelong的SLAM能力，机器人在使用的过程中持续进化，越来越"懂家"，越用越聪明。使移动Solution成为家庭智能服务的隐形守护者。
+针对室内家庭场景，移动Solution提供了先建图、再定位导航的稳定使用流程：通过自主探索或手动遥控快速完成环境建图并保存地图，随后在定位模式下执行重定位、自主导航、巡逻、人体跟随等任务，并在家庭复杂环境下自主避障与自动脱困。移动过程中默认保持当前 SLAM 模式不变，保证建图与定位过程稳定可控；如需开启 SLAM 模式自动切换以实现无感和断点续建的建图能力，可参考 [SLAM 模式与子图管理深度指南](guides/slam_modes.html) 按需启用。
 
-移动Solution包含双目深度估计、VSLAM（6DoF位姿估计、重定位、Lifelong实时3D建图）、障碍物识别、导航和避障、以及用于开发的工具箱。
+移动Solution包含双目深度估计、VSLAM（6DoF位姿估计、重定位、实时3D建图）、障碍物识别、导航和避障、以及用于开发的工具箱。
 
 **极简&低成本硬件：**
 
@@ -14,7 +14,7 @@
 | :---: | :---: | :---: | :---: | :---: |
 | <img src="images/originbot_controller_install.png" height="250"> | <img src="images/image_004.png" height="250"> | <img src="images/cam_132gswi.png" height="250"> | → | <img src="images/originbot_cam70mm.jpg" height="250"> |
 
-**纯视觉 & Lifelong & 实时 3D建图和导航效果：**
+**纯视觉 & 实时 3D建图和导航效果：**
 
 <img src="images/mapping.gif" width="900">
 
@@ -48,7 +48,7 @@ flowchart TD
         frontier_search[frontier search]
         loop_trigger[loop closure trigger]
         reloc_strategy[relocating strategy]
-        mode_switch[mapping/localization switch]
+        mode_switch[mapping/localization switch optional]
         trapped_recovery[trapped recovery]
     end
 
@@ -100,7 +100,7 @@ flowchart TD
 
 ### 1.3 VSLAM
 
-移动Solution中的VSLAM算法资源占用低（前端VIO占用1.5个CPU@8fps，后端回环和建图占用1个CPU），支持重定位，能够在动态场景下实时重建出场景的3D地图，可用于机器人6DoF位姿估计以及下游的导航和操作任务，同时具备Lifelong的能力。
+移动Solution中的VSLAM算法资源占用低（前端VIO占用1.5个CPU@8fps，后端回环和建图占用1个CPU），支持重定位，能够在动态场景下实时重建出场景的3D地图，可用于机器人6DoF位姿估计以及下游的导航和操作任务；默认采用先建图再定位的工作方式，并支持按需开启自动模式管理。
 
 #### 1.3.1 VIO
 
@@ -171,15 +171,14 @@ VSLAM支持构建3D地图，可用于机器人定位以及下游导航和操作�
 
 ### 1.6 自主探索
 
-自主探索功能会实时获取机器人状态、空间状态和任务状态信息，通过自主探索环境和管理系统状态，在用户无感的情况下，高效地完成复杂的任务。
-实现开机即用（用户直接和机器人交互，无需预先建好图），越用越聪明。
+自主探索功能会实时获取机器人状态、空间状态和任务状态信息，在建图阶段自动探索未知区域、高效完成地图构建，并在定位阶段提供重定位与脱困支持。
 
 其核心功能包括：
 
 1. 未知环境下自主探索建图 — 自动搜索地图边界frontier并导航前往，用户零干预下完成地图构建任务。
-2. 回环检测(loop closure)触发 — 自动触发回环检测，提升定位精度和地图质量。
+2. 回环检测(loop closure)触发 — 支持按需开启主动回环检测（默认关闭，依赖被动回环），提升定位精度和地图质量。
 3. 重定位(relocating)策略 — 丢失定位时自动触发重定位策略，加速机器人恢复定位。
-4. SLAM模式切换 — mapping/localization模式自动切换，实现Lifelong SLAM。详见 [SLAM 模式与子图管理深度指南](guides/slam_modes.html)。
+4. SLAM模式切换（默认关闭，可选开启） — 支持在 mapping/localization 模式间自动切换与子图自动管理，详见 [SLAM 模式与子图管理深度指南](guides/slam_modes.html)。
 5. 脱困(trapped recovery) — 自动识别机器人是否被困，被困时自动脱困。
 
 未知环境下探索建图：
@@ -198,7 +197,6 @@ VSLAM支持构建3D地图，可用于机器人定位以及下游导航和操作�
 |标定工具|双目相机内参标定；相机和机器人底盘外参标定。|
 |轨迹规划算法分析工具|可视化DWB轨迹规划算法的计算过程和结果，用于优化轨迹规划算法功能。|
 |运行时latency统计工具|统计时间窗口内功能模块的latency，包括模块的输出帧率，输入、处理和输出的平均、最大和最小延迟等数据，用于识别和优化系统pipeline的latency瓶颈。|
-|rviz hud|将机器人的关键行为和系统状态信息，以overlay的形式在rviz上渲染。需启动时带`run_rviz=True`（默认`run_foxglove=True`时不启动）；hud信息来源为`/tros_diagnostics`话题，Foxglove模式下可订阅该话题查看同等信息。|
 |在线数据trigger & recorder|用于路径规划时自动触发录制系统状态数据，通过离线回放数据定位问题，支持录制触发前的数据（影子模式）。|
 |[离线录制/回放工具（ViMS_offline）](#111-离线数据录制与回放vims_offline)|录制最小传感器源topic集合并导出硬件绑定静态TF；离线按profile选定模块组合回放，用于问题复现与算法评测。|
 
@@ -222,7 +220,7 @@ VSLAM支持构建3D地图，可用于机器人定位以及下游导航和操作�
 
 注3：包含双目数据采集、双目深度估计算法、VIO、视觉语义障碍物识别算法和通用障碍物识别算法，**图像采集频率6fps**，gdc硬件resize。
 
-注4：包含自主探索（explore 15%）、状态监控（tros_stat_monitor 11%）、slam_relocalization_helper（4%）等功能。不包含 websocket、bridge、ros2launch 等工具进程（合计MEM占用约 194MB）。可视化开关影响板端进程组成：`run_rviz=True` 时板端额外运行 rviz2 进程，`run_foxglove=True`（默认）时板端运行 foxglove_bridge 进程。
+注4：包含自主探索（explore 15%）、状态监控（tros_stat_monitor 11%）、slam_relocalization_helper（4%）等功能。不包含 websocket、bridge、ros2launch 等工具进程（合计MEM占用约 194MB）。可视化功能全部关闭：`run_rviz=False run_foxglove=False`。
 
 统计命令：
 
@@ -538,7 +536,9 @@ Foxglove 是面向机器人开发者的数据平台，帮助开发者在整个�
 ```bash
 source /opt/tros/humble/local_setup.bash
 source /userdata/vims/install/local_setup.bash 
-ros2 launch hobot_stereonet stereonet_model_web_visual_component_v2.4_int16_uncertainty.launch.py mipi_image_width:=640 mipi_image_height:=352 mipi_rotation:=0.0 mipi_cal_alpha:=0.0 need_rectify:=False mipi_image_framerate:=20.0
+ros2 launch hobot_stereonet stereonet_model_web_visual_component_v2.4_int16_uncertainty.launch.py \
+mipi_image_width:=640 mipi_image_height:=352 mipi_rotation:=0.0 mipi_cal_alpha:=0.0 \
+need_rectify:=False mipi_image_framerate:=20.0
 ```
 
 启动成功后，运行终端输出帧率统计信息（左下图）。PC端打开网页浏览器查看左目RGB图和深度图（右下图），在浏览器输入 `http://ip:8000` (图中IP为RDK的WIFI IP地址，例如192.168.1.100)。
@@ -652,7 +652,12 @@ vi `ros2 pkg prefix tros_vision_nav --share`/params/params.yaml
 ```bash
 source /opt/tros/humble/local_setup.bash
 source /userdata/vims/install/local_setup.bash 
-YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml stereonet_pub_web=True run_perc=False run_slam=False run_nav=False run_explore=False run_mask_depth=False pcl_process_mode=1 pcl_in_pcl_frame_id=camera_link pcl_out_pcl_frame_id=camera_link pcl_filter_max_x=1.0 pcl_filter_max_y=0.5 pcl_filter_min_y=-0.5 pcl_filter_min_z=-1.0 max_obstacle_height=2.0 run_rviz=True run_foxglove=False bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
+YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml \
+stereonet_pub_web=True run_perc=False run_slam=False run_nav=False run_explore=False run_mask_depth=False \
+pcl_process_mode=1 pcl_in_pcl_frame_id=camera_link pcl_out_pcl_frame_id=camera_link \
+pcl_filter_max_x=1.0 pcl_filter_max_y=0.5 pcl_filter_min_y=-0.5 pcl_filter_min_z=-1.0 max_obstacle_height=2.0 \
+run_rviz=True run_foxglove=False \
+bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 ```
 
 此时PC打开WEB浏览器（chrome/firefox/edge）输入 http://IP:8000（IP为RDK IP地址），能够查看到相机画面。
@@ -691,7 +696,11 @@ vi `ros2 pkg prefix tros_vision_nav --share`/params/params.yaml
 ```bash
 source /opt/tros/humble/local_setup.bash
 source /userdata/vims/install/local_setup.bash 
-YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml stereonet_pub_web=True pcl_en_debug=True run_perc=False run_slam=False run_nav=False run_explore=False run_mask_depth=False pcl_filter_max_y=0.5 pcl_filter_min_y=-0.5 run_rviz=True run_foxglove=False bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
+YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml \
+stereonet_pub_web=True pcl_en_debug=True run_perc=False run_slam=False run_nav=False run_explore=False run_mask_depth=False \
+pcl_filter_max_y=0.5 pcl_filter_min_y=-0.5 \
+run_rviz=True run_foxglove=False \
+bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 ```
 
 终端输出如下log，说明标定正确：
@@ -730,7 +739,10 @@ vi `ros2 pkg prefix tros_vision_nav --share`/params/params.yaml
 ```bash
 source /opt/tros/humble/local_setup.bash
 source /userdata/vims/install/local_setup.bash
-YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml stereonet_pub_web=True run_nav=False run_explore=False rtabmap_Grid_3D="'true'" run_rviz=True run_foxglove=False bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
+YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml \
+stereonet_pub_web=True localization=False run_nav=False run_explore=False rtabmap_Grid_3D="'true'" \
+run_rviz=True run_foxglove=False \
+bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 ```
 
 RVIZ上打开障碍物点云的渲染，如下图：
@@ -787,32 +799,41 @@ RVIZ上打开障碍物点云的渲染，如下图：
 
 #### 启动VIO
 
-打开RDK X5终端，运行如下命令，包含双目深度估计，VIO，rviz可视化：
+打开RDK X5终端，运行如下命令，包含双目深度估计，VIO，Foxglove可视化：
 
 ```bash
 source /opt/tros/humble/local_setup.bash
 source /userdata/vims/install/local_setup.bash
-YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml odom_type=vio stereonet_pub_web=True run_pcl2grid=False run_rviz=True run_foxglove=False run_perc=False run_slam=False run_nav=False run_explore=False run_mask_depth=False bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
+YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml \
+odom_type=vio stereonet_pub_web=True run_pcl2grid=False \
+run_perc=False run_slam=False run_nav=False run_explore=False run_mask_depth=False \
+bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 ```
 
-#### 配置RVIZ
-RVIZ上，将坐标系设置为base_link，勾选traj_odom，并选择topic为/drobotics_vio/pathimu。
+#### 配置Foxglove
+启动后foxglove bridge会随solution自动运行，无需手动启动。
 
-<img src="images/image_035.png" width="400">
+1. PC端打开 Foxglove Studio 连接 RDK X5，并导入套件自带的 layout 配置文件，方法见 [4.8 使用 Foxglove 展示](#48-使用-foxglove-展示) 章节。
+2. 在3D面板左侧**话题**列表中勾选`/drobotics_vio/pathimu`，显示VIO轨迹。
+3. 将3D面板**参考系**的 `Fixed frame` 和 `Display frame` 设置为 `base_link` 。
 
-#### 启动键盘控制
-打开RDK X5终端，运行如下命令，启动键盘控制功能包，用于使用键盘控制机器人移动：
+#### 远程操纵面板
+导入套件layout后，Foxglove中已包含「远程操纵」面板，无需额外配置。使用该面板遥控机器人移动：点击方向键控制机器人前进、后退、左转、右转，松开后停止。
 
-```bash
-source /opt/tros/humble/local_setup.bash
-ros2 run teleop_twist_keyboard teleop_twist_keyboard
-```
+面板以 10 Hz 向 `/cmd_vel` 话题发布 `geometry_msgs/Twist` 速度指令，各方向对应的速度为：
+
+| 方向键 | 速度 |
+| :---: | :--- |
+| ▲（前进） | 线速度 x = 0.3 m/s |
+| ▼（后退） | 线速度 x = −0.3 m/s |
+| ◀（左转） | 角速度 z = 0.8 rad/s |
+| ▶（右转） | 角速度 z = −0.8 rad/s |
 
 **测试**
 
-使用键盘控制机器人移动，rviz上将会渲染机器人移动轨迹：
+使用「远程操纵」面板遥控机器人移动，Foxglove上将会渲染机器人移动轨迹：
 
-<img src="images/image_036.png" width="600">
+<img src="images/vio.gif" width="900">
 
 ### 7.3 VSLAM建图
 
@@ -820,61 +841,83 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard
 
 #### 启动solution
 
-打开RDK X5终端，运行如下命令，包含环境感知，VSLAM，导航，自主探索建图，rviz可视化：
+打开RDK X5终端，运行如下命令，包含环境感知，VSLAM，导航，自主探索建图，Foxglove可视化：
 
 ```bash
 source /opt/tros/humble/local_setup.bash
 source /userdata/vims/install/local_setup.bash
 mkdir -p /userdata/rtabmap/ 
-# 删除地图文件
-rm /userdata/rtabmap/office.db*
-YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml run_rviz=True run_foxglove=False bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
+
+# 删除旧地图文件（重建地图时执行；明确列出三个文件，避免 office.db* 连带删除备份）
+rm -f /userdata/rtabmap/office.db /userdata/rtabmap/office.db-shm /userdata/rtabmap/office.db-wal
+
+YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml \
+localization=False \
+bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 ```
 
-> **提示** 
-1. 当Rviz上渲染出地图，并且Exploration状态为IDLE时，表示启动完成，可以开始启动自主探索建图。 
-2. 建图过程中，rviz上（下图）会渲染地图面积（map known area）和未闭合轨迹长度（unlc traj）。
-3. 默认不主动回环（en_search_loop_closure 为 False），回环依赖建图过程中自然发生。如需开启"未闭合轨迹超过 search_loop_closure_thr 米时自动暂停自主探索，控制机器人回到已建图区域使其发生回环"，将 params.yaml 中的 en_search_loop_closure 设为 True。
-4. 发生回环后，rviz上将会刷新回环发生时刻，以及轨迹长度。完成建图后，如发现地图存在偏移或者其他明显错误，需要通过导航或者手动控制机器人到错误地图处更新地图。
-5. 默认关闭3D建图，启动建图时使用参数打开：rtabmap_Grid_3D="'true'"。开启3D建图将会导致回环检测速度显著变慢，请根据实际需求选择是否开启3D建图。
+启动完成后 Foxglove 端的渲染：
+
+<img src="images/image_040.png" width="900">
+
+建图涉及的面板如下（面板布局见上图）：
+
+| 面板 | 作用 |
+| :--- | :--- |
+| `StartMapping` | 启动自主探索建图：机器人开始驶向地图边界（前沿） |
+| `StartOptimizeMap` | 启动地图优化：在已建图区域内行驶补充收集关键帧，提升地图质量 |
+| `StopMapping` | 停止自主探索建图：取消当前导航目标，状态回到 `IDLE` |
+| `Pause` | 暂停探索：当前探索目标位置加入灰名单 |
+| `Resume` | 继续探索：选择一个新的目标位置继续探索 |
+| `/explore/status` | 显示探索状态与事件：`IDLE`（待启动）/ `EXPLORING`（探索中）/ `PAUSED`（暂停），以及每个导航目标的开始/结果事件 |
+| `/tros_diagnostics` | 显示建图统计：`slam: MAPPING`（当前为建图模式）、子图连通数、`map known area`（已建图面积）、`unlc traj`（未闭合轨迹长度）等 |
+| `远程操纵` | 手动遥控机器人前后左右移动（发布 `/cmd_vel`），用于手动控制建图 |
+| `/image_jpeg` | 相机实时画面 |
+
+> **提示**
 >
-
-| 启动完成后rviz端的渲染 | 自主探索建图中rviz端的渲染 |
-| :---: | :---: |
-| <img src="images/image_040.png" height="300"> | <img src="images/image_041.png" height="300"> |
-
-#### 配置RVIZ
-
-RVIZ上，将坐标系设置为map。
+> 1. 启动建图必须显式指定 `localization=False`（`params.yaml` 默认 `localization: True`）；建图过程中固定保持建图模式，不自动切换为定位模式，也不会在正常移动中主动新建子图。
+> 2. 默认使用 PC 端 Foxglove 进行渲染，Foxglove 连接开发板的方法见 [4.8 使用 Foxglove 展示](#48-使用-foxglove-展示)）。将3D面板**参考系**的 `Fixed frame` 和 `Display frame` 设置为 `map` 。
+> 3. 当Foxglove上渲染出地图，并且`/explore/status`面板的`data`为IDLE时，表示启动完成，可以开始启动自主探索建图或手动遥控建图。
+> 4. 建图过程中，Foxglove上`tros_diagnostics`面板会显示地图面积（map known area）。
+> 5. 完成建图后，如发现地图存在偏移或者其他明显错误，需要通过导航或者手动控制机器人到错误地图处更新地图。
+> 6. **保存地图**：建图完成后，在启动终端按 `Ctrl-C` 优雅退出，等待程序完成保存并将地图写入 `/userdata/rtabmap/office.db`（请勿直接断电或 `kill -9` 强杀，否则可能丢失地图数据），之后即可进入 [7.4 导航和避障](#74-导航和避障) 使用该地图启动定位导航。
+> 7. 默认关闭3D建图，启动建图时使用参数打开：`rtabmap_Grid_3D="'true'"`。开启3D建图将会导致回环检测速度显著变慢，请根据实际需求选择是否开启3D建图。
+> 8. **地图优化**：建议自主探索建图完成后，启动地图优化，提升地图质量。
 
 #### 自主探索建图
 
-在RVIZ上启动自主探索建图：
+通过`StartMapping`面板启动自主探索建图后， Foxglove 端的渲染：
 
-| rviz自主探索建图按键说明 | 自主探索建图过程 |
-| :---: | :---: |
-| <img src="images/image_042.png" height="300"> | <img src="images/image_043.gif" height="300"> |
+<img src="images/image_042.png" width="900">
 
 > 提示 
-1. 自主探索建图过程中，选择Pause（暂停）按键将会暂停探索，并将本次探索目标位置加入灰名单，选择Resume（继续）按键将会选择一个新的目标位置进行探索。
-2. 当所有目标都探索完成后，将会清除灰名单中的目标。
-3. 自主探索建图过程中，如果需要跳过当前探索目标，可以使用Pause（暂停）功能。
+自主探索建图过程中，选择Pause（暂停）按键将会暂停探索，并将本次探索目标位置加入灰名单，选择Resume（继续）按键将会选择一个新的目标位置进行探索。如果需要跳过当前探索目标，可以使用Pause（暂停）功能。
 >
 
 #### 手动控制建图
 
-打开终端，启动键盘控制功能包，使用键盘控制机器人移动实现建图：
+**方式一：Foxglove「远程操纵」面板**
+
+使用 Foxglove 中的「远程操纵」面板遥控机器人移动实现建图（面板布局见上图）：点击方向键控制机器人前进、后退、左转、右转，松开后停止。
+
+面板以 10 Hz 向 `/cmd_vel` 话题发布 `geometry_msgs/Twist` 速度指令，各方向对应的速度为：
+
+| 方向键 | 速度 |
+| :---: | :--- |
+| ▲（前进） | 线速度 x = 0.3 m/s |
+| ▼（后退） | 线速度 x = −0.3 m/s |
+| ◀（左转） | 角速度 z = 0.8 rad/s |
+| ▶（右转） | 角速度 z = −0.8 rad/s |
+
+**方式二：键盘控制**
+
+打开终端，启动键盘控制功能包，发布 `/cmd_vel` 话题，使用键盘控制机器人移动实现建图：
 
 ```bash
 source /opt/tros/humble/local_setup.bash
 ros2 run teleop_twist_keyboard teleop_twist_keyboard 
 ```
-
-**地图面积**
-
-建图过程中，rviz上将会实时显示地图面积：
-
-<img src="images/image_044.png" width="600">
 
 ### 7.4 导航和避障
 
@@ -882,29 +925,40 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard
 
 #### 启动solution
 
-打开RDK X5终端，运行如下命令，包含环境感知，VSLAM，导航，重定位，rviz可视化：
+打开RDK X5终端，运行如下命令，包含环境感知，VSLAM，导航，重定位、Foxglove可视化：
 
 ```bash
 source /opt/tros/humble/local_setup.bash
 source /userdata/vims/install/local_setup.bash
-YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml run_rviz=True run_foxglove=False bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
+YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml \
+localization=True \
+bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 ```
 
-> **提示** 
-建图和定位两种模式的启动命令相同，solution内部根据当前环境和系统状态，自动切换模式。
->
+> **提示**
+> 1. 本方案采用**先建图再定位**的使用方式：运行本节前请先按 [7.3 VSLAM建图](#73-vslam建图) 完成建图并保存 `/userdata/rtabmap/office.db`；地图文件不存在时请勿以定位模式（`localization=True`）启动。
+> 2. 定位模式下运行期间固定保持定位模式，不会自动切回建图模式，也不会在移动过程中主动新建子图；如需开启自动模式切换与子图管理，详见 [SLAM 模式与子图管理深度指南](guides/slam_modes.html)。
 
 #### 启动时重定位
 
-定位模式下，SLAM启动后，机器人将会自动进入到重定位状态，定位成功后RVIZ上显示如下启动重定位成功信息：
+定位模式下，SLAM启动后，机器人将会自动进入到重定位状态。定位成功后，Foxglove 的 `/explore/status` 面板将会显示重定位成功信息（`Relocate successfully (largest-component anchored), time cost X seconds`），同时 `/tros_diagnostics` 面板中 `slam:` 变为 `LOCALIZATION`：
 
-<img src="images/image_046.png" width="400">
+> **提示**
+> 若启动重定位超时失败（在已有地图中未能匹配到回环），系统不会自动切回建图模式，机器人会停留在重定位失败状态（`/explore/status` 面板显示 `RELOCATING_FAILED`）。请将机器人移动至已建图且视觉特征明显的区域后，调用以下命令重新触发重定位，或重启 solution：
+>
+> ```bash
+> ros2 service call /slam_helper/start_relocating std_srvs/srv/Empty
+> ```
 
 #### 导航效果
 
-在RVIZ上选择导航的目标点，导航过程和完成后的结果如下：
+在 Foxglove 的 3D 面板工具栏中选择「Publish pose」工具，在地图上点击目标点位置，机器人即开始导航；导航过程中 3D 面板会实时渲染规划的全局和局部路径、全局和局部代价地图，`/explore/status` 面板显示 `goal_started` / `goal_result` 事件，导航过程和完成后的结果如下：
 
 <img src="images/image_049.gif" width="900">
+
+> **提示**
+> 导航过程中可以使用 `Pause` 面板停止导航（取消当前导航目标，机器人停止移动）；停止后重新点击目标点即可再次导航。
+>
 
 ### 7.5 手持建图
 
@@ -912,7 +966,7 @@ YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml ru
 
 - 参考[RDK X5上安装双目相机](#31-rdk-x5上安装双目相机)和[软件配置](#4-软件配置)章节完成相机的安装和配置。
 
-- 打开RDK X5终端，运行如下命令，包含base_link和base_footprint之间的tf变换，环境感知，VSLAM，rviz可视化：
+- 打开RDK X5终端，运行如下命令，包含base_link和base_footprint之间的tf变换，环境感知，VSLAM，Foxglove可视化：
 
 ```bash
 source /opt/tros/humble/local_setup.bash
@@ -920,7 +974,10 @@ source /userdata/vims/install/local_setup.bash
 
 ros2 run tf2_ros static_transform_publisher --frame-id base_link --child-frame-id base_footprint --z -0.0 &
 
-YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml rtabmap_Grid_3D="'true'" rtabmap_Grid_MaxObstacleHeight="'0.75'" run_pcl2grid=False run_nav=False run_explore=False localization=False run_rviz=True run_foxglove=False bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
+YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml \
+rtabmap_Grid_3D="'true'" rtabmap_Grid_MaxObstacleHeight="'0.75'" \
+run_pcl2grid=False run_nav=False run_explore=False localization=False \
+bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 
 ```
 
@@ -944,19 +1001,28 @@ YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml rt
 
 ##### （1）启动solution
 
-在 RDK X5 终端运行如下命令，启动环境感知、VSLAM、Nav2，与[7.4 导航和避障](#74-导航和避障)启动命令一致：
+在 RDK X5 终端运行如下命令，启动环境感知、VSLAM、Nav2（两种启动方式按是否已有地图选择）：
+
+- **已有地图（定位模式跟随，与 [7.4 导航和避障](#74-导航和避障) 一致）**：
 
 ```bash
 source /opt/tros/humble/local_setup.bash
 source /userdata/vims/install/local_setup.bash
 YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml \
-run_rviz=False run_foxglove=True \
+localization=True \
 bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 ```
 
-> **注意** 
-以上命令使用 Foxglove 可视化；如需使用 rviz，请改用 `run_rviz=True run_foxglove=False` 。
->
+- **无预先建图（建图模式，边跟随边建图）**（如需重建地图，请先按 [7.3 VSLAM建图](#73-vslam建图) 删除旧 `/userdata/rtabmap/office.db` 及其 `-shm`/`-wal` 文件）：
+
+```bash
+source /opt/tros/humble/local_setup.bash
+source /userdata/vims/install/local_setup.bash
+mkdir -p /userdata/rtabmap/
+YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml \
+localization=False \
+bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
+```
 
 ##### （2）启动跟随服务
 
@@ -1094,7 +1160,7 @@ flowchart LR
 source /opt/tros/humble/local_setup.bash
 source /userdata/vims/install/local_setup.bash
 YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml \
-run_rviz=False run_foxglove=True \
+localization=True \
 bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 ```
 

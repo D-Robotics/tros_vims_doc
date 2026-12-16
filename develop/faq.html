@@ -224,6 +224,30 @@ vi <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--s
 vi <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml
 </code></pre></div></div>
 
+<h3 id="16-选择建图--定位模式">1.6 选择建图 / 定位模式</h3>
+
+<p>移动Solution采用「先建图再定位」的使用方式：先以建图模式（<code class="language-plaintext highlighter-rouge">localization=False</code>）建图并保存地图，再以定位模式（<code class="language-plaintext highlighter-rouge">localization=True</code>）基于已有地图导航。配置文件中switch参数组的localization配置项默认为True（定位模式），因此建图时必须在启动命令中显式传入<code class="language-plaintext highlighter-rouge">localization=False</code>，定位导航时显式传入<code class="language-plaintext highlighter-rouge">localization=True</code>：</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
+<span class="nb">source</span> /userdata/vims/install/local_setup.bash
+
+<span class="c"># 建图模式启动（空地图库建图 / 重新建图；请勿以定位模式启动空地图库）</span>
+<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="nv">localization</span><span class="o">=</span>False <span class="nv">run_rviz</span><span class="o">=</span>True <span class="nv">run_foxglove</span><span class="o">=</span>False bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
+
+<span class="c"># 定位模式启动（已有 /userdata/rtabmap/office.db 地图）</span>
+<span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="nv">localization</span><span class="o">=</span>True <span class="nv">run_rviz</span><span class="o">=</span>True <span class="nv">run_foxglove</span><span class="o">=</span>False bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
+</code></pre></div></div>
+
+<blockquote>
+  <p><strong>注意</strong></p>
+  <ul>
+    <li>布尔值首字母必须大写（<code class="language-plaintext highlighter-rouge">True</code> / <code class="language-plaintext highlighter-rouge">False</code>），与 <code class="language-plaintext highlighter-rouge">params.yaml</code> 中的拼写一致，启动链按此大小写敏感匹配。</li>
+    <li>默认禁止运行中的SLAM模式自动切换：建图过程中保持建图模式，定位过程中保持定位模式（重定位失败也不会切回建图）。如需开启自动模式管理，见 <a href="guides/slam_modes.html">SLAM 模式与子图管理深度指南</a>。</li>
+    <li>完整建图流程见使用手册 <a href="index.html#73-vslam建图">7.3 VSLAM建图</a>，定位导航见 <a href="index.html#74-导航和避障">7.4 导航和避障</a>。</li>
+  </ul>
+
+</blockquote>
+
 <h2 id="2-使用originbot轮式里程计">2. 使用OriginBot轮式里程计</h2>
 
 <p>地瓜机器人对OriginBot的MCU程序进行了重构和优化，包括数据采集频率、轮速采集计算周期、硬件同步数据触发、时间同步等功能，使最终EKF融合出的odom更准。</p>
@@ -240,7 +264,19 @@ vi <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--s
 
 <h2 id="4-地图">4. 地图</h2>
 <h3 id="41-重新建图">4.1 重新建图</h3>
-<p>SLAM创建的地图保存在RDK X5上的文件名为/userdata/rtabmap/office.db，如果需要删除地图并重新创建地图，先停止SLAM程序，然后执行rm /userdata/rtabmap/office.db命令后重新运行SLAM。</p>
+<p>SLAM创建的地图保存在RDK X5上的文件名为/userdata/rtabmap/office.db（SQLite数据库，运行时还会伴随生成office.db-shm、office.db-wal两个附属文件）。如果需要删除地图并重新创建地图，按以下步骤操作：</p>
+
+<ol>
+  <li>在启动SLAM的终端按Ctrl-C停止SLAM程序，等待程序退出（地图写入完成）。</li>
+  <li>删除旧地图文件。使用rm -f精确删除三个文件，不要用rm /userdata/rtabmap/office.db*——通配符会连带删除office.db.bak_XXX等地图备份文件：</li>
+</ol>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">rm</span> <span class="nt">-f</span> /userdata/rtabmap/office.db /userdata/rtabmap/office.db-shm /userdata/rtabmap/office.db-wal
+</code></pre></div></div>
+
+<ol>
+  <li>以建图模式重新启动SLAM：启动命令必须显式带localization=False（配置文件中localization默认为True即定位模式，空地图库以定位模式启动会因无地图可匹配而停留在重定位失败状态）。启动命令见使用手册 <a href="index.html#73-vslam建图">7.3 VSLAM建图</a>。</li>
+</ol>
 
 <h3 id="42-地图说明">4.2 地图说明</h3>
 
@@ -578,7 +614,7 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard
 <span class="nb">cp</span> <span class="nt">-r</span> <span class="sb">`</span>ros2 pkg prefix dnn_node_example<span class="sb">`</span>/lib/dnn_node_example/config <span class="nb">.</span> 
 
 <span class="nv">YAML_CONFIG_FILE</span><span class="o">=</span><span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/params/params.yaml <span class="se">\</span>
-<span class="nv">frontier_search_radius</span><span class="o">=</span>25.0 <span class="nv">frontier_goal_nav_path_dist</span><span class="o">=</span>50.0 <span class="se">\</span>
+<span class="nv">localization</span><span class="o">=</span>False <span class="nv">frontier_search_radius</span><span class="o">=</span>25.0 <span class="nv">frontier_goal_nav_path_dist</span><span class="o">=</span>50.0 <span class="se">\</span>
 <span class="nv">run_rviz</span><span class="o">=</span>True <span class="nv">run_foxglove</span><span class="o">=</span>False <span class="se">\</span>
 bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
 </code></pre></div></div>
@@ -647,6 +683,8 @@ vi <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--s
 <h2 id="9-slam-模式与子图管理说明">9. SLAM 模式与子图管理说明</h2>
 
 <p>本章节已迁移为独立深度指南：<a href="guides/slam_modes.html">SLAM 模式与子图管理深度指南</a>——模式自动切换（定位↔建图全部触发条件）、子图自动管理（新建/删除）、模式稳定条件、观察与排查方法、调参建议的完整参考。</p>
+
+<p>该功能<strong>默认关闭</strong>：默认采用「先建图再定位」的使用方式，SLAM模式由启动参数localization决定并全程保持，移动中不自动切换模式、不自动新建/删除子图。如需开启，按深度指南5.1「启动」将四个模式管理参数（explore_en_longterm_update_map / en_unlc_trigger_new_map / slam_loc_to_map_switch_limit / slam_map_to_loc_switch_limit）置为True / True / -1 / -1。</p>
 
 <h2 id="10-单模块运行命令">10. 单模块运行命令</h2>
 <h3 id="101-运行时指定配置文件">10.1 运行时指定配置文件</h3>
@@ -720,7 +758,7 @@ bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">-
 <p><strong>前置条件：</strong></p>
 <ul>
   <li>已正确source TROS环境和移动Solution工作空间。</li>
-  <li>已启动底盘驱动、VSLAM等自主探索依赖的模块。</li>
+  <li>已启动底盘驱动、VSLAM（以建图模式 <code class="language-plaintext highlighter-rouge">localization=False</code> 启动）等自主探索依赖的模块。</li>
   <li>机器人放置在待探索的环境中。</li>
 </ul>
 
