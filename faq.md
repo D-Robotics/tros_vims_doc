@@ -78,6 +78,27 @@ enable_joy_teleop=True bash /userdata/vims/install/share/tros_vision_nav/launch/
 vi `ros2 pkg prefix tros_vision_nav --share`/params/params.yaml
 ```
 
+### 1.6 选择建图 / 定位模式
+
+移动Solution采用「先建图再定位」的使用方式：先以建图模式（`localization=False`）建图并保存地图，再以定位模式（`localization=True`）基于已有地图导航。配置文件中switch参数组的localization配置项默认为True（定位模式），因此建图时必须在启动命令中显式传入`localization=False`，定位导航时显式传入`localization=True`：
+
+```bash
+source /opt/tros/humble/local_setup.bash
+source /userdata/vims/install/local_setup.bash
+
+# 建图模式启动（空地图库建图 / 重新建图；请勿以定位模式启动空地图库）
+YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml localization=False run_rviz=True run_foxglove=False bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
+
+# 定位模式启动（已有 /userdata/rtabmap/office.db 地图）
+YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml localization=True run_rviz=True run_foxglove=False bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
+```
+
+> **注意**
+> - 布尔值首字母必须大写（`True` / `False`），与 `params.yaml` 中的拼写一致，启动链按此大小写敏感匹配。
+> - 默认禁止运行中的SLAM模式自动切换：建图过程中保持建图模式，定位过程中保持定位模式（重定位失败也不会切回建图）。如需开启自动模式管理，见 [SLAM 模式与子图管理深度指南](guides/slam_modes.html)。
+> - 完整建图流程见使用手册 [7.3 VSLAM建图](index.html#73-vslam建图)，定位导航见 [7.4 导航和避障](index.html#74-导航和避障)。
+>
+
 ## 2. 使用OriginBot轮式里程计
 
 地瓜机器人对OriginBot的MCU程序进行了重构和优化，包括数据采集频率、轮速采集计算周期、硬件同步数据触发、时间同步等功能，使最终EKF融合出的odom更准。
@@ -93,7 +114,16 @@ vi `ros2 pkg prefix tros_vision_nav --share`/params/params.yaml
 
 ## 4. 地图
 ### 4.1 重新建图
-SLAM创建的地图保存在RDK X5上的文件名为/userdata/rtabmap/office.db，如果需要删除地图并重新创建地图，先停止SLAM程序，然后执行rm /userdata/rtabmap/office.db命令后重新运行SLAM。
+SLAM创建的地图保存在RDK X5上的文件名为/userdata/rtabmap/office.db（SQLite数据库，运行时还会伴随生成office.db-shm、office.db-wal两个附属文件）。如果需要删除地图并重新创建地图，按以下步骤操作：
+
+1. 在启动SLAM的终端按Ctrl-C停止SLAM程序，等待程序退出（地图写入完成）。
+2. 删除旧地图文件。使用rm -f精确删除三个文件，不要用rm /userdata/rtabmap/office.db*——通配符会连带删除office.db.bak_XXX等地图备份文件：
+
+```bash
+rm -f /userdata/rtabmap/office.db /userdata/rtabmap/office.db-shm /userdata/rtabmap/office.db-wal
+```
+
+3. 以建图模式重新启动SLAM：启动命令必须显式带localization=False（配置文件中localization默认为True即定位模式，空地图库以定位模式启动会因无地图可匹配而停留在重定位失败状态）。启动命令见使用手册 [7.3 VSLAM建图](index.html#73-vslam建图)。
 
 ### 4.2 地图说明
 
@@ -332,7 +362,7 @@ source /userdata/vims/install/local_setup.bash
 cp -r `ros2 pkg prefix dnn_node_example`/lib/dnn_node_example/config . 
 
 YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml \
-frontier_search_radius=25.0 frontier_goal_nav_path_dist=50.0 \
+localization=False frontier_search_radius=25.0 frontier_goal_nav_path_dist=50.0 \
 run_rviz=True run_foxglove=False \
 bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 ```
@@ -361,6 +391,8 @@ vi `ros2 pkg prefix tros_vision_nav --share`/params/params.yaml
 ## 9. SLAM 模式与子图管理说明
 
 本章节已迁移为独立深度指南：[SLAM 模式与子图管理深度指南](guides/slam_modes.html)——模式自动切换（定位↔建图全部触发条件）、子图自动管理（新建/删除）、模式稳定条件、观察与排查方法、调参建议的完整参考。
+
+该功能**默认关闭**：默认采用「先建图再定位」的使用方式，SLAM模式由启动参数localization决定并全程保持，移动中不自动切换模式、不自动新建/删除子图。如需开启，按深度指南5.1「启动」将四个模式管理参数（explore_en_longterm_update_map / en_unlc_trigger_new_map / slam_loc_to_map_switch_limit / slam_map_to_loc_switch_limit）置为True / True / -1 / -1。
 
 ## 10. 单模块运行命令
 ### 10.1 运行时指定配置文件
@@ -422,7 +454,7 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 
 **前置条件：**
 - 已正确source TROS环境和移动Solution工作空间。
-- 已启动底盘驱动、VSLAM等自主探索依赖的模块。
+- 已启动底盘驱动、VSLAM（以建图模式 `localization=False` 启动）等自主探索依赖的模块。
 - 机器人放置在待探索的环境中。
 
 **运行命令：**

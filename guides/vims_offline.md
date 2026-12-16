@@ -99,6 +99,7 @@ ros2 tros_bag interval /userdata/recordings/my_session_<时间戳>/bag
 - `switch.use_sim_time=true` + `vio.use_sim_time=true`——Player的50Hz `/clock`（bag时间）驱动整个系统。墙钟/bag时间混用会让VIO的陈旧IMU守卫静默丢弃所有bag消息、rtabmap的TF buffer拒绝bag时间戳的查询
 - `vio.sub_from_compressed_image=true`——JPEG bag没有原始双目topic，VIO内部解码jpeg流
 - `rtabmap.rtabmap_args=--delete_db_on_start`——每次回放只从bag建图，绝不续建机器人上的live库
+- `switch.localization=false`——未加 `--keep-db`（清库回放）时随 `--delete_db_on_start` 一并强制写入：空库必须以建图模式启动（`params.yaml` 默认 `localization: True` 且不再自动切建图）；加 `--keep-db` 续库时保持基准配置的 `localization` 取值。`--launch-arg localization:=…` 仍可覆盖
 
 另外，`run_slam=true`时bag Player不随容器组一起加载：bringup先等`tros_tf_listener`（map→odom TF，rtabmap初始化即发布），其退出后再加载Player（20秒超时防死锁兜底）。没有这道门控，bag会在组件链还在加载时开播，rtabmap因TF查询早于自身buffer而拒绝每次更新。
 
