@@ -520,7 +520,7 @@ Foxglove 是面向机器人开发者的数据平台，帮助开发者在整个�
 
 > **提示**
 - 移动solution支持使用rviz和foxglove进行数据可视化，启动时使用`run_rviz`和`run_foxglove`参数进行开关。`params.yaml`中默认`run_rviz=False run_foxglove=True`，即默认使用Foxglove并自动启动foxglove bridge。
-- 例如启动时`run_rviz=False run_foxglove=True`表示使用foxglove进行数据可视化，将会自动启动 foxglove bridge 。`run_rviz=True run_foxglove=False`表示使用rviz进行数据可视化（本手册各示例命令均按此方式显式指定）。
+- 例如启动时`run_rviz=False run_foxglove=True`表示使用foxglove进行数据可视化，将会自动启动 foxglove bridge 。`run_rviz=True run_foxglove=False`表示使用rviz进行数据可视化（本手册各示例命令均按 Foxglove 方式显式指定）。
 - 单独调试rviz显示配置的方法，参考FAQ「只启动rviz」章节。
 >
 
@@ -656,14 +656,14 @@ YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml \
 stereonet_pub_web=True run_perc=False run_slam=False run_nav=False run_explore=False run_mask_depth=False \
 pcl_process_mode=1 pcl_in_pcl_frame_id=camera_link pcl_out_pcl_frame_id=camera_link \
 pcl_filter_max_x=1.0 pcl_filter_max_y=0.5 pcl_filter_min_y=-0.5 pcl_filter_min_z=-1.0 max_obstacle_height=2.0 \
-run_rviz=True run_foxglove=False \
+run_rviz=False run_foxglove=True \
 bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 ```
 
 此时PC打开WEB浏览器（chrome/firefox/edge）输入 http://IP:8000（IP为RDK IP地址），能够查看到相机画面。
-RVIZ上，将坐标系设置为base_footprint，勾选PclObstacle，移动底盘，确保rviz上渲染的点云是平面。
+Foxglove上，将3D面板的参考系（Fixed frame / Display frame）设置为base_footprint，在话题列表勾选`/object_point_cloud`，移动底盘，确保Foxglove上渲染的点云是平面。
 
-| WEB可视化 | RVIZ可视化 |
+| WEB可视化 | Foxglove可视化 |
 | :---: | :---: |
 | <img src="images/image_026.png" height="200"> | <img src="images/image_027.png" height="200"> |
 
@@ -699,7 +699,7 @@ source /userdata/vims/install/local_setup.bash
 YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml \
 stereonet_pub_web=True pcl_en_debug=True run_perc=False run_slam=False run_nav=False run_explore=False run_mask_depth=False \
 pcl_filter_max_y=0.5 pcl_filter_min_y=-0.5 \
-run_rviz=True run_foxglove=False \
+run_rviz=False run_foxglove=True \
 bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 ```
 
@@ -707,9 +707,9 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 
 <img src="images/image_028.png" width="600">
 
-RVIZ上，将坐标系设置为base_link/base_footprint，勾选PclObstacle。在机器人前方摆放障碍物，可以看到识别出的方盒和水瓶两种障碍物的点云：
+Foxglove上，将3D面板的参考系（Fixed frame / Display frame）设置为base_link/base_footprint，在话题列表勾选`/object_point_cloud`。在机器人前方摆放障碍物，可以看到识别出的方盒和水瓶两种障碍物的点云：
 
-| WEB可视化 | RVIZ可视化 |
+| WEB可视化 | Foxglove可视化 |
 | :---: | :---: |
 | <img src="images/image_029.png" height="200"> | <img src="images/image_030.png" height="200"> |
 
@@ -734,20 +734,20 @@ vi `ros2 pkg prefix tros_vision_nav --share`/params/params.yaml
 
 #### 使用（验证）标定参数
 在机器人正前方，摆放不同高度障碍物，用于验证标定结果。
-打开RDK X5终端，运行如下命令，包含环境感知，和rviz可视化：
+打开RDK X5终端，运行如下命令，包含环境感知，和Foxglove可视化：
 
 ```bash
 source /opt/tros/humble/local_setup.bash
 source /userdata/vims/install/local_setup.bash
 YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml \
 stereonet_pub_web=True localization=False run_nav=False run_explore=False rtabmap_Grid_3D="'true'" \
-run_rviz=True run_foxglove=False \
+run_rviz=False run_foxglove=True \
 bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 ```
 
-RVIZ上打开障碍物点云的渲染，如下图：
+Foxglove上，在话题列表勾选`/object_point_cloud`打开障碍物点云的渲染，并将点大小调至可辨识的大小，如下图：
 
-<img src="images/image_033.png" height="200">
+<img src="images/image_033.png" width="800">
 
 其中障碍物1离地高度0.18m（低于阈值0.25m），障碍物3离地高度0.27m（高于阈值0.25m）。可以看到地图只有障碍物1的渲染，无障碍物3，说明标定参数生效。
 
