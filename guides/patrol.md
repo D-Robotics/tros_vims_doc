@@ -13,8 +13,8 @@ layout: default
 
 发起 → 建候选池 → 逐点走访 → 终态：
 
-1. **请求合法性检查**：`search_radius < 0` 直接拒绝（定向导航是自主搜索专属）；原地旋转（spin）任务运行中拒绝；已有任务运行中返回幂等成功（不中断当前任务）。
-2. **候选池生成**：地图（包围盒）面积 ≥ `free_pool_map_area_thr` 才建池——方格采样全图自由点，经关键帧约束过滤（只保留真实观察过的区域）和 Nav2 路径验证（规划不达的点剔除，仅可视化）。**图过小或池为空 → 直接进入终态 `EXHAUSTED`**。
+1. **请求合法性检查**：`search_radius < 0` 直接拒绝（定向导航是自主搜索专属）；原地旋转（spin）任务运行中拒绝；自主探索 / 关键帧任务在跑时拒绝（不抢占，`<task> running, stop it first`）；已有 search / patrol / 定向导航任务运行中返回幂等成功（不中断当前任务）。互斥细则见 1.5。
+2. **候选池生成**：地图（包围盒）面积 ≥ `patrol_map_area_thr` 才建池——方格采样全图自由点，经关键帧约束过滤（只保留真实观察过的区域）和 Nav2 路径验证（规划不达的点剔除，仅可视化）。**图过小或池为空 → 直接进入终态 `EXHAUSTED`**。
 3. **走访循环**：全图巡逻按"距机器人实时位姿就近"选点，区域巡逻按池生成序；每个候选点导航前往，到访/失败/取消后处理下一个。循环巡逻（`patrol_loop_count`）时每遍池尽后重采样候选池并清空灰名单续巡，直至巡完指定遍数或被停止。
 4. **终态**：见 1.2 状态表。
 
@@ -66,7 +66,7 @@ EXHAUSTED ok:0 fail:0 cancel:0 empty_reason:no_cand
 
 | `empty_reason` | 含义与排查方向 |
 |------|------|
-| `map_too_small` | costmap 包围盒面积低于 `free_pool_map_area_thr`；先完成建图或检查地图范围 |
+| `map_too_small` | costmap 包围盒面积低于 `patrol_map_area_thr`；先完成建图或检查地图范围 |
 | `costmap_unavailable` | costmap 不可用；检查 Nav2 costmap 是否已发布 |
 | `no_grids` | 没有可采样的机器人可达自由格；检查自由空间、机器人位姿与连通性 |
 | `no_cand` | 候选点在路径验证前被面积、关键帧、区域半径或探索范围等条件全部过滤；结合建池日志确认具体过滤项 |
@@ -154,13 +154,14 @@ clamp(30 + 60 × N, 180, 900) 秒
 | 3 ≤ N ≤ 14 | `30 + 60 × N` 秒 |
 | N ≥ 15 | 900 秒 |
 
-例如，8 个候选点的自动预算为 `30 + 60 × 8 = 510` 秒。上述 30/60/180/900 为代码内固定值，不随 `params.yaml` 配置；`N` 的上限由 `free_pool_max_goals` 控制（默认 20）。
+例如，8 个候选点的自动预算为 `30 + 60 × 8 = 510` 秒。上述 30/60/180/900 为代码内固定值，不随 `params.yaml` 配置；`N` 的上限由 `patrol_max_goals` 控制（默认 20）。
 
 ### 1.5 与其他任务的互斥
 
 - **与重定位互斥**：重定位中发起巡逻返回 `success=false`，响应消息为 `relocating in progress`。请求不会排队或启动巡逻，也不会改变现有任务状态；调用方需在重定位结束后重新发起。
 - **与原地旋转（spin）互斥**：spin 运行中发起巡逻被拒绝（响应消息 `spin running, wait spin_status DONE`）。
-- **与点导航互斥**：已有任务运行时发起巡逻返回**幂等成功**（`already running`），当前任务继续执行——需要按新参数巡逻时，先 `stop_patrol` 停止当前任务。
+- **与主任务（自主探索 / 关键帧任务）互斥，不抢占**：主任务在跑时发起巡逻被拒绝，返回 `success=false`，响应消息为 `<task> running, stop it first`（`<task>` 为 `exploration` 或 `keyframe task`；含探索启动自旋期）。请求不会排队、不启动巡逻，也不改变当前任务；需先停掉当前任务（`/explore/start_stop false` 或 `start_stop_searching_keyframe false`）再发起。巡逻在跑时反向发探索/关键帧请求同样被拒。
+- **与已有搜索/巡逻/点导航互斥**：已有 search / patrol / 定向导航任务运行时发起巡逻返回**幂等成功**（`already running`），当前任务继续执行、不按新参数重启——需要按新参数巡逻时，先 `stop_patrol` 停止当前任务。
 
 ## 2. 接口参考
 
@@ -183,7 +184,7 @@ clamp(30 + 60 × N, 180, 900) 秒
 | `patrol_skip_cancelled_retry` | bool | `true`=不补巡被 cancel 的候选点（缺省 `false`=每遍主池尽后立刻对 cancel 点精确重导航；死点由灰名单跨遍累计 3 犯拉黑止损） | 被障碍围死的点较多、补巡明显拖长总时长时开启 |
 | `patrol_return_to_start` | bool | `true`=`EXHAUSTED` 终态前 best-effort 回到发起起点（完整位姿含朝向）；仅自然巡完触发（`TIMEOUT`/停止/`TRAPPED`/空池早退不回）；回程失败只告警不改变终态 | 巡逻后需回到出发位（充电桩附近、值守点） |
 
-响应：`success` + `message`（`search started`=已启动；`already running (idempotent, ...)`=幂等成功；重定位中返回 `success=false` 和 `relocating in progress`，不会启动巡逻，见 1.5）。
+响应：`success` + `message`（`search started`=已启动；`already running (idempotent, ...)`=幂等成功；重定位中返回 `success=false` 和 `relocating in progress`；自主探索 / 关键帧任务在跑时返回 `success=false` 和 `<task> running, stop it first`——两种拒绝都不会启动巡逻，见 1.5）。
 
 > 场景名称与主手册 [7.7 自主巡逻](../index.html#77-自主巡逻) 场景能力表对应：[全屋移动监控] / [重点区域看护] / [定时/离家值守]。
 
@@ -223,16 +224,21 @@ clamp(30 + 60 × N, 180, 900) 秒
 
 ## 3. 参数参考
 
-参数位于 `params.yaml` 的 explore 段，修改后重启 solution 生效（同主手册 4.6）：
+参数位于 `params.yaml` 的 explore 段，修改后重启 solution 生效（同主手册 4.6）。默认值为 `params.yaml` 当前值。
+
+> `patrol_*` 这组参数是**自由点候选池**的参数：自主搜索（search）的 FREE 段与巡逻共用同一候选池（同一条建池路径），所以它们对 search 与 patrol 同时生效，不是只管巡逻。2026-12-17 由 `free_pool_*` 改名而来；`params.yaml` 里若还写旧键，`run_launch.sh` 起栈前会报错退出并打印改名对照，不会静默忽略。
 
 | 参数 | 默认值 | 单位/口径 | 说明 |
 |------|-------|----------|------|
-| `free_pool_map_area_thr` | 20.0 | m²（包围盒估算） | 建池门槛：地图面积低于该值不生成候选池，发起巡逻立即 `EXHAUSTED`，附 `empty_reason:map_too_small` |
-| `free_pool_cell_size` | 3.0 | m | 采样方格边长（控制巡逻点密度）：每方格取最大 free 连通域质心作为候选 |
-| `free_pool_max_goals` | 20 | 个 | 候选池上限：超限按最远点采样（FPS，保证截断后均匀覆盖全图）截取，直接限制单轮巡逻点数与时长 |
-| `free_pool_min_area_ratio` | 2.0 | 系数 | 候选盘最小连通 free 面积 = ratio × π × robot_radius²，过滤碎小 free 区域 |
-| `free_pool_kf_radius` | 1.0 | m（经验值待校准） | 关键帧约束半径：候选点该半径内关键帧数（mapGraph 节点位姿 = 机器人真实驶过观察过的位置）≥ `free_pool_kf_min_count` 才合格——防止 costmap 投影外推产生的"从未驶过区域"假 free 点；`<=0` 禁用 |
-| `free_pool_kf_min_count` | 1 | 个 | 关键帧约束的最少关键帧数 |
+| `patrol_map_area_thr` | 20.0 | m²（包围盒估算） | 建池门槛：地图面积低于该值不生成候选池，发起巡逻立即 `EXHAUSTED`，附 `empty_reason:map_too_small` |
+| `patrol_cell_size` | 3.0 | m | 采样方格边长（控制巡逻点密度）：每方格取 clearance 达标集合中离 free 质心最近者作为候选（见 `patrol_min_clearance`） |
+| `patrol_max_goals` | 20 | 个 | 候选池上限：超限按最远点采样（FPS，保证截断后均匀覆盖全图）截取，直接限制单轮巡逻点数与时长 |
+| `patrol_min_area_ratio` | 2.0 | 系数 | 候选盘最小连通 free 面积 = ratio × π × robot_radius²，过滤碎小 free 区域 |
+| `patrol_kf_radius` | 1.5 | m（经验值待校准） | 关键帧约束半径：候选点该半径内关键帧数（mapGraph 节点位姿 = 机器人真实驶过观察过的位置）≥ `patrol_kf_min_count` 才合格——防止 costmap 投影外推产生的"从未驶过区域"假 free 点；`<=0` 禁用 |
+| `patrol_kf_min_count` | 1 | 个 | 关键帧约束的最少关键帧数 |
+| `patrol_min_clearance` | 0.30 | m（经验值待校准） | 离障约束：候选方格内最大离障距离（到最近 INSCRIBED/LETHAL 障碍的欧氏距离）低于该值则该方格不产候选，贴障凹窝在采样期剔除；选点取 clearance 达标集合中离质心最近者。`<=0` 禁用；池被滤空时自动去掉该约束重算一次兜底 |
+| `patrol_min_goal_sep` | 1.5 | m（经验值待校准） | 候选点间最小间距：池生成后按 clearance 降序 NMS 去重（走廊交汇/开阔区跨格处多格峰同指一处），簇内保留离障最远者。`<=0` 禁用 |
+| `patrol_rebuild_gate_timeout` | 15.0 | s（经验值待校准） | 切图后候选池重建的渡越收敛门超时：只采信「重建决策之后收到的 costmap」，空池重试到超时后拿现有数据诚实重建（重锚瞬态 TF 与 costmap 短暂不同系，按旧格生成会静默 0 候选） |
 
 除参数外，候选池生成还会做 **Nav2 路径验证**（从机器人当前位置规划不到的点被剔除，仅以灰色 marker 可视化）。
 
@@ -249,7 +255,8 @@ clamp(30 + 60 × N, 180, 900) 秒
 |------|---------|------|
 | 发起立即 `EXHAUSTED` | 启动建池为 0，终态中的 `empty_reason` 标明空池阶段（见 1.2） | 按原因检查地图、自由空间、区域半径或 Nav2 路径；`no_cand` 需结合建池日志确认具体过滤项 |
 | `PATROL:n/N` 长时间不推进 | 处于 `WAITING_SUBMAP_FLOW`（子图回访接管）或 `SPINNING:*`；或取消点在等补巡（未办结不计 n，属正常） | 属正常等待，观察状态串即可；长时间卡住再抓 explore 节点日志 |
-| 终态 `TIMEOUT` 且 `n < N` | 预算小于清单规模所需（或等待占用过多预算） | 显式传大 `timeout`，或调小 `free_pool_max_goals` |
+| 终态 `TIMEOUT` 且 `n < N` | 预算小于清单规模所需（或等待占用过多预算） | 显式传大 `timeout`，或调小 `patrol_max_goals` |
 | 超过 `timeout` 后仍继续前往当前点 | 软超时不取消当前导航；默认到点旋转也会延后终态，见 1.4 | 等当前点结果处理后确认 `TIMEOUT`；需要立即停止时调用 `stop_patrol`，不要只依赖 `timeout` |
 | 响应 `success=true` 但机器人不动 | 幂等成功——已有任务在运行 | 先 `stop_patrol`，再按新参数发起 |
-| 候选点明显偏少 | 关键帧约束过滤（`free_pool_kf_radius`）或 Nav2 路径验证剔除 | 新建图区域先让机器人驶过；必要时临时调小/禁用 `free_pool_kf_radius` 观察 |
+| 响应 `success=false`，消息 `... running, stop it first` | 不抢占互斥——自主探索 / 关键帧任务在跑 | 先停当前任务（`/explore/start_stop false` 或 `start_stop_searching_keyframe false`），再发起巡逻 |
+| 候选点明显偏少 | 关键帧约束过滤（`patrol_kf_radius`）或 Nav2 路径验证剔除 | 新建图区域先让机器人驶过；必要时临时调小/禁用 `patrol_kf_radius` 观察 |

@@ -316,6 +316,7 @@ SLAM 状态信息说明：
 | 信息 | 说明 |
 | :---: | :---: |
 | stat_traj: unlc traj | 未闭环轨迹长度（m） |
+| stat_traj: unlc all traj max | 本次运行以来跨子图无回环距离的峰值（m，只增不减，节点重启归零） |
 | stat_traj: slam | SLAM 状态（MAPPING / LOCALIZATION）及连接/关键帧数 |
 | stat_traj: wm | RTAB-Map working memory 数量 |
 | stat_traj: map known area | 地图已知区域面积（㎡） |
