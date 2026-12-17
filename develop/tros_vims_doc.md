@@ -236,11 +236,11 @@ VSLAM支持构建3D地图，可用于机器人定位以及下游导航和操作�
 | :---: | :---: | :---: |
 | <img src="images/originbot_controller_install.png" height="300"> | <img src="images/cam_132gswi.png" height="300"> | <img src="images/image_004.png" height="300"> |
 
-> 提示 
-1. 移动Solution的软件配置默认采用的是套件清单中设备，支持更换移动底盘和双目相机。
-2. 更换移动底盘方法参考[适配其他底盘](#8-适配其他底盘)章节。
-3. 如果您没有移动底盘，仍然能够运行VSLAM（VIO和3D建图），具体方法参考[手持建图](#75-手持建图)章节。
+> **提示**
 >
+> 1. 移动Solution的软件配置默认采用的是套件清单中设备，支持更换移动底盘和双目相机。
+> 2. 更换移动底盘方法参考[适配其他底盘](#8-适配其他底盘)章节。
+> 3. 如果您没有移动底盘，仍然能够运行VSLAM（VIO和3D建图），具体方法参考[手持建图](#75-手持建图)章节。
 
 ## 3. 安装硬件
 
@@ -252,9 +252,9 @@ RDK Stereo Camera GS130WI 安装在RDK X5上的方法参考手册[4.2. 硬件连
 
 参考OriginBot智能机器人开源套件的[安装处理器板卡](https://www.originbot.org/guide/hardware_setup.html#_9)章节内容，将RDK X5安装在OriginBot底盘上。
 
-> **提示** 
-给RDK X5供电的移动电源输出要求电压为5V，电流3A以上。
+> **提示**
 >
+> 给RDK X5供电的移动电源输出要求电压为5V，电流3A以上。
 
 双目相机和RDK X5安装到OriginBot底盘上的效果图：
 
@@ -355,6 +355,7 @@ cat /sys/module/aic8800_fdrv/parameters/ps_on
 ```
 
 > **提示**
+>
 > 1. 上述配置重启后自动保持，无需重复执行；若曾通过 `ifconfig wlan0 down/up` 等绕过 NetworkManager 的方式重连WiFi，需补执行一次 `iw dev wlan0 set power_save off`。
 > 2. 关闭省电约增加零点几瓦功耗，电池供电的移动场景需自行权衡；`iw` 位于 `/sbin/iw`。
 
@@ -383,6 +384,7 @@ pgrep -f "^/usr/bin/python3 /usr/bin/update-manager"
 ```
 
 > **提示**
+>
 > 1. 该配置只关闭更新检查器的开机自启动，不影响手动更新（`apt` 或从桌面菜单打开更新器）；如需恢复，删除 `/home/sunrise/.config/autostart/update-notifier.desktop` 后重新登录即可。
 > 2. 配置文件中的 `Name` 为桌面启动项规范的必填项，不能省略；可用 `desktop-file-validate <文件>` 校验，无输出即合规。
 > 3. 执行②后进程退出需要一两秒，紧接着执行验证命令可能仍会看到 `update-notifier` 的进程号，稍后复查即可；是否不再自启动以重启后的验证结果为准。不重启也可以验证：执行 `systemctl restart lightdm` 重建桌面会话（会断开正在使用的桌面），约两分钟后再执行上面的验证命令，两条均无输出即生效。
@@ -399,11 +401,11 @@ apt upgrade -y
 apt install ros-dev-tools ros-humble-cyclonedds* ros-humble-rmw-cyclonedds* ros-humble-rviz* ros-humble-rtabmap* ros-humble-octomap-rviz-plugins ros-humble-teleop-twist-keyboard ros-humble-nav* ros-humble-robot-localization ros-humble-foxglove-bridge ros-humble-joy-linux ros-humble-teleop-twist-joy -y
 ```
 
-> **提示** 
-1. 如遇到执行apt命令速度慢的问题，可以尝试使用社区中广受好评的第三方ROS安装工具，例如“小鱼的一键安装系列”（FishROS）。这些工具通常会处理好软件源配置、依赖安装等繁琐步骤。 
-2. 例如使用“小鱼的一键安装系列”更新软件源命令：wget http://fishros.com/install -O fishros && bash fishros，选择[5] 一键配置:系统源，后续根据提示进行选择。
-3. 配置完成后如果遇到apt安装ROS2包失败，请更新ros签名：sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o /usr/share/keyrings/ros-archive-keyring.gpg。
+> **提示**
 >
+> 1. 如遇到执行apt命令速度慢的问题，可以尝试使用社区中广受好评的第三方ROS安装工具，例如“小鱼的一键安装系列”（FishROS）。这些工具通常会处理好软件源配置、依赖安装等繁琐步骤。
+> 2. 例如使用“小鱼的一键安装系列”更新软件源命令：wget http://fishros.com/install -O fishros && bash fishros，选择[5] 一键配置:系统源，后续根据提示进行选择。
+> 3. 配置完成后如果遇到apt安装ROS2包失败，请更新ros签名：sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o /usr/share/keyrings/ros-archive-keyring.gpg。
 
 #### 安装yq
 
@@ -519,10 +521,10 @@ Foxglove 是面向机器人开发者的数据平台，帮助开发者在整个�
 连接成功后，RDK X5运行foxglove bridge的终端会输出`publishing connection graph`日志信息。
 
 > **提示**
-- 移动solution支持使用rviz和foxglove进行数据可视化，启动时使用`run_rviz`和`run_foxglove`参数进行开关。`params.yaml`中默认`run_rviz=False run_foxglove=True`，即默认使用Foxglove并自动启动foxglove bridge。
-- 例如启动时`run_rviz=False run_foxglove=True`表示使用foxglove进行数据可视化，将会自动启动 foxglove bridge 。`run_rviz=True run_foxglove=False`表示使用rviz进行数据可视化（本手册各示例命令均按 Foxglove 方式显式指定）。
-- 单独调试rviz显示配置的方法，参考FAQ「只启动rviz」章节。
 >
+> - 移动solution支持使用rviz和foxglove进行数据可视化，启动时使用`run_rviz`和`run_foxglove`参数进行开关。`params.yaml`中默认`run_rviz=False run_foxglove=True`，即默认使用Foxglove并自动启动foxglove bridge。
+> - 例如启动时`run_rviz=False run_foxglove=True`表示使用foxglove进行数据可视化，将会自动启动 foxglove bridge 。`run_rviz=True run_foxglove=False`表示使用rviz进行数据可视化（本手册各示例命令均按 Foxglove 方式显式指定）。
+> - 单独调试rviz显示配置的方法，参考FAQ「只启动rviz」章节。
 
 
 ## 5. 基础功能测试
@@ -608,8 +610,8 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard
 ## 6. 外参标定
 
 以下两种情况下，需要重新执行标定：
-首次使用安装包，或者重新更新了安装包。
-双目相机安装位置发生变化时。
+- 首次使用安装包，或者重新更新了安装包。
+- 双目相机安装位置发生了变化。
 
 ### 6.1 相机和底盘外参标定（粗标定）
 
@@ -727,7 +729,7 @@ vi `ros2 pkg prefix tros_vision_nav --share`/params/params.yaml
 
 #### 使用（验证）标定参数
 在机器人正前方，摆放不同高度障碍物，用于验证标定结果。
-打开RDK X5终端，运行如下命令，包含环境感知，和Foxglove可视化：
+打开RDK X5终端，运行如下命令，包含环境感知，Foxglove可视化：
 
 ```bash
 source /opt/tros/humble/local_setup.bash
@@ -764,12 +766,12 @@ Foxglove上，在话题列表勾选`/object_point_cloud`打开障碍物点云的
 | 底盘高度 | rtabmap_Grid_MaxObstacleHeight <br> max_obstacle_height | [底盘高度标定](#62-底盘高度标定)章节 |
 | 验证标定参数 | —— | [相机和底盘外参标定](#61-相机和底盘外参标定粗标定)章节中【使用（验证）标定参数】小节 |
 
-> **提示：** 
-如未使用套件默认的硬件，即存在如下任意一种情况，请完成下面表格中的**额外配置项**。
-1. 未使用 OriginBot 底盘
-2. 未使用 RDK Stereo Camera GS130WI（70mm 基线(带IMU)双目相机）
-3. 未使用 VIO （vio模式），使用轮式里程计（wheel模式）
+> **提示**
 >
+> 如未使用套件默认的硬件，即存在如下任意一种情况，请完成下面表格中的**额外配置项**。
+> 1. 未使用 OriginBot 底盘
+> 2. 未使用 RDK Stereo Camera GS130WI（70mm 基线(带IMU)双目相机）
+> 3. 未使用 VIO （vio模式），使用轮式里程计（wheel模式）
 
 | 额外配置项 | 参数 | 配置方法 |
 | :---: | :---: | :---: |
@@ -779,8 +781,9 @@ Foxglove上，在话题列表勾选`/object_point_cloud`打开障碍物点云的
 | 运动类型 | rtabmap_Reg_Force3DoF | vio 模式设置 False，wheel 模式选择 True |
 | 运动类型 | rtabmap_Mem_UseOdomGravity | vio 模式设置 True，wheel 模式选择 False |
 
-> **提示：**
-如需了解更详细的常用模式配置说明，请参考 [FAQ - 常用模式配置](faq.html)。
+> **提示**
+>
+> 如需了解更详细的常用模式配置说明，请参考 [FAQ - 常用模式配置](faq.html)。
 
 > **注意：** 
 1. 基于点云的通用障碍物识别算法，默认开启了自适应阈值（`params.yaml`配置文件中的`en_pcl_filter_min_z_auto_adjust`配置项），即启动时自动计算并更新阈值。 
@@ -869,14 +872,11 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 
 > **提示**
 >
-> 1. 启动建图必须显式指定 `localization=False`（`params.yaml` 默认 `localization: True`）；建图过程中固定保持建图模式，不自动切换为定位模式，也不会在正常移动中主动新建子图。
-> 2. 默认使用 PC 端 Foxglove 进行渲染，Foxglove 连接开发板的方法见 [4.8 使用 Foxglove 展示](#48-使用-foxglove-展示)）。将3D面板**参考系**的 `Fixed frame` 和 `Display frame` 设置为 `map` 。
-> 3. 当Foxglove上渲染出地图，并且`/explore/status`面板的`data`为IDLE时，表示启动完成，可以开始启动自主探索建图或手动遥控建图。
-> 4. 建图过程中，Foxglove上`tros_diagnostics`面板会显示地图面积（map known area）。
-> 5. 完成建图后，如发现地图存在偏移或者其他明显错误，需要通过导航或者手动控制机器人到错误地图处更新地图。
-> 6. **保存地图**：建图完成后，在启动终端按 `Ctrl-C` 优雅退出，等待程序完成保存并将地图写入 `/userdata/rtabmap/office.db`（请勿直接断电或 `kill -9` 强杀，否则可能丢失地图数据），之后即可进入 [7.4 导航和避障](#74-导航和避障) 使用该地图启动定位导航。
-> 7. 默认关闭3D建图，启动建图时使用参数打开：`rtabmap_Grid_3D="'true'"`。开启3D建图将会导致回环检测速度显著变慢，请根据实际需求选择是否开启3D建图。
-> 8. **地图优化**：建议自主探索建图完成后，启动地图优化，提升地图质量。
+> 1. 启动建图必须显式指定 `localization=False`（`params.yaml` 默认 `localization: True`），**开启建图模式**。
+> 2. 默认使用 PC 端 Foxglove 进行渲染，Foxglove 连接开发板的方法见 [4.8 使用 Foxglove 展示](#48-使用-foxglove-展示)。将3D面板**参考系**的 `Fixed frame` 和 `Display frame` 设置为 `map` 。
+> 3. 当Foxglove上渲染出地图，并且`/explore/status`面板的`data`为IDLE时，表示启动完成，可以开始启动自主探索建图或手动遥控建图（方法参考后续章节）。
+> 4. 建图过程中，Foxglove上`tros_diagnostics`面板会显示当前地图面积（map known area）并实时刷新。
+> 5. 默认关闭3D建图，启动建图时使用参数打开：`rtabmap_Grid_3D="'true'"`。开启3D建图将会导致回环检测速度显著变慢，请根据实际需求选择是否开启3D建图。
 
 #### 自主探索建图
 
@@ -884,9 +884,18 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 
 <img src="images/image_042.png" width="900">
 
-> 提示 
-自主探索建图过程中，选择Pause（暂停）按键将会暂停探索，并将本次探索目标位置加入灰名单，选择Resume（继续）按键将会选择一个新的目标位置进行探索。如果需要跳过当前探索目标，可以使用Pause（暂停）功能。
+> **提示**
 >
+> 自主探索建图过程中，选择Pause（暂停）按键将会暂停探索，并将本次探索目标位置加入灰名单，选择Resume（继续）按键将会选择一个新的目标位置进行探索。如果需要跳过当前探索目标，可以使用Pause（暂停）功能。
+
+#### 停止建图与地图优化
+
+自主探索建图完成后，按以下标准流程收尾：
+
+1. **停止建图**：点击 `StopMapping` 面板，取消当前导航目标，探索状态回到 `IDLE`。
+2. **地图优化**：点击 `StartOptimizeMap` 面板启动地图优化，在已建图区域内行驶补充收集关键帧，提升地图质量。
+3. **地图检查**：地图优化完成后，检查地图是否存在偏移或者其他明显错误；如存在错误，需要再次执行**地图优化**；若优化后仍存在错误，需要删除地图重新建图（删除旧地图与重新启动建图的方法见 [启动solution](#启动solution)）。
+4. **保存地图**：在启动终端按 `Ctrl-C` 优雅退出，等待程序完成保存并将地图写入 `/userdata/rtabmap/office.db`（请勿直接断电或 `kill -9` 强杀，否则可能丢失地图数据），之后即可进入 [7.4 导航和避障](#74-导航和避障) 使用该地图启动定位导航。
 
 #### 手动控制建图
 
@@ -929,19 +938,17 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 ```
 
 > **提示**
+>
 > 1. 本方案采用**先建图再定位**的使用方式：运行本节前请先按 [7.3 VSLAM建图](#73-vslam建图) 完成建图并保存 `/userdata/rtabmap/office.db`；地图文件不存在时请勿以定位模式（`localization=True`）启动。
-> 2. 定位模式下运行期间固定保持定位模式，不会自动切回建图模式，也不会在移动过程中主动新建子图；如需开启自动模式切换与子图管理，详见 [SLAM 模式与子图管理深度指南](guides/slam_modes.html)。
+> 2. 定位模式下运行期间固定保持定位模式，即使移动到未建图区域，也不会自动切回建图模式。如需开启自动模式切换，详见 [SLAM 模式与子图管理深度指南](guides/slam_modes.html)。
 
 #### 启动时重定位
 
 定位模式下，SLAM启动后，机器人将会自动进入到重定位状态。定位成功后，Foxglove 的 `/explore/status` 面板将会显示重定位成功信息（`Relocate successfully (largest-component anchored), time cost X seconds`），同时 `/tros_diagnostics` 面板中 `slam:` 变为 `LOCALIZATION`：
 
 > **提示**
-> 若启动重定位超时失败（在已有地图中未能匹配到回环），系统不会自动切回建图模式，机器人会停留在重定位失败状态（`/explore/status` 面板显示 `RELOCATING_FAILED`）。请将机器人移动至已建图且视觉特征明显的区域后，调用以下命令重新触发重定位，或重启 solution：
 >
-> ```bash
-> ros2 service call /slam_helper/start_relocating std_srvs/srv/Empty
-> ```
+> 若启动重定位超时失败（在已有地图中未能匹配到回环），系统不会自动切回建图模式，机器人会停留在重定位失败状态（`/explore/status` 面板显示 `RELOCATING_FAILED`）。请将机器人移动至已建图且视觉特征明显的区域后，调用命令`ros2 service call /slam_helper/start_relocating std_srvs/srv/Empty`重新触发重定位，或重启 solution。
 
 #### 导航效果
 
@@ -950,8 +957,8 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 <img src="images/image_049.gif" width="900">
 
 > **提示**
-> 导航过程中可以使用 `Pause` 面板停止导航（取消当前导航目标，机器人停止移动）；停止后重新点击目标点即可再次导航。
 >
+> 导航过程中可以使用 `Pause` 面板停止导航（取消当前导航目标，机器人停止移动）；停止后重新点击目标点即可再次导航。
 
 ### 7.5 手持建图
 
@@ -1058,8 +1065,8 @@ ros2 launch tros_person_following tros_person_following.launch.py enable_perc_re
 停止后机器人取消当前导航目标、停止旋转搜索，原地不动。
 
 > **提示**
-除了使用 Foxglove，也可以使用命令行开启跟随：`ros2 service call /enable_follow std_srvs/srv/SetBool "{data: true}"`
 >
+> 除了使用 Foxglove，也可以使用命令行开启跟随：`ros2 service call /enable_follow std_srvs/srv/SetBool "{data: true}"`
 
 #### 跟随状态机
 
@@ -1131,9 +1138,9 @@ flowchart LR
 | 重点区域看护 | 对老人房、宠物活动区等特定区域高频巡视 | 发起区域巡逻，只走访重点区域，单轮时间短、可重复发起 |
 | 定时/离家值守 | 无人在家或夜间时段按计划自动巡视 | 巡逻通过service发起和停止，上层应用（定时任务、语音助手等）可按计划调用 |
 
-> **提示** 
-> 巡逻本身完成"走访"这一移动行为；巡视中的异常发现（人员、宠物等检测）可结合solution已有的感知能力，告警推送等由上层应用实现。
+> **提示**
 >
+> 巡逻本身完成"走访"这一移动行为；巡视中的异常发现（人员、宠物等检测）可结合solution已有的感知能力，告警推送等由上层应用实现。
 
 与自主探索建图不同：自主探索面向未知区域持续扩展地图，自主巡逻只走访已知地图内的自由点，不扩展地图。
 
@@ -1158,7 +1165,7 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 ```
 
 > **注意** 
-巡逻依赖已有地图：需先按[7.3 VSLAM建图](#73-vslam建图)完成建图，且地图面积需大于参数 `free_pool_map_area_thr`（默认20.0 m²）。面积过小或无自由点可访时，发起巡逻会立即结束并发布终态 `EXHAUSTED`，终态中的 `empty_reason` 会标明空池阶段原因。
+巡逻依赖已有地图：需先按[7.3 VSLAM建图](#73-vslam建图)完成建图，且地图面积需大于参数 `patrol_map_area_thr`（默认20.0 m²）。面积过小或无自由点可访时，发起巡逻会立即结束并发布终态 `EXHAUSTED`，终态中的 `empty_reason` 会标明空池阶段原因。
 >
 
 #### 发起和停止巡逻
@@ -1173,14 +1180,14 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 2. `StopPatrol` 面板停止巡逻 service。
 3. `/explore/search_status` 面板显示当前巡逻进度与结果。
 
-> **提示** 
+> **提示**
+>
 > - 巡逻进度：进行中 `PATROL:n/N t:m/M`（已走访n个/共N个候选点，已耗时 m 秒，时间限制 M 秒）。
 > - 巡逻结果：正常结束 `EXHAUSTED`；时间预算耗尽 `TIMEOUT`；手动停止 `CANCELLED`。
 > - 若发起后立即出现 `EXHAUSTED`，看消息里有没有 `empty_reason`：有（如 `EXHAUSTED ok:0 fail:0 cancel:0 empty_reason:no_cand`）说明启动时就没建出候选点、没有真正巡逻，按 `empty_reason` 排查；没有 `empty_reason` 且 n==N 才是正常巡完。原因含义见[自主巡逻深度指南](guides/patrol.html)。
 > - **时间限制采用软超时**：若在前往当前点期间超过时间限制，不会立即取消当前导航；当前点结果处理完成后，若启用默认到点旋转，还会先完成旋转，随后发布 `TIMEOUT`，不再前往下一个巡逻点。因此状态中的已耗时 m 可能大于时间限制 M，超出幅度取决于当前点剩余导航与旋转时间。
 > - 需要立即停止时，使用 `StopPatrol`：取消当前导航目标并原地停车，不要只依赖时间限制。
 > - Foxglove中左侧区域地图上会展示走访过程中的marker特写（绿色方块=已到访、红色方块=到访失败、橙色方块=临时取消走访、黄色球形=候选池/待走访）。
->
 
 #### 参数和配置
 

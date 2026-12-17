@@ -632,6 +632,10 @@ bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">-
       <td>未闭环轨迹长度，是累积误差的指标；数值持续增长到阈值会触发新建子图或切回建图（详见 4.1「新建子图」）</td>
     </tr>
     <tr>
+      <td><code class="language-plaintext highlighter-rouge">unlc all traj max: 0.00m</code></td>
+      <td>本次运行（节点启动以来）<strong>跨子图</strong>无回环距离的历史峰值，只增不减：回环、子图切换都不清零，节点重启归零。若机器人还没动头几行就很大，是启动定位跳变污染，不是真的峰值</td>
+    </tr>
+    <tr>
       <td><strong><code class="language-plaintext highlighter-rouge">slam: LOCALIZATION</code></strong></td>
       <td><strong>SLAM 当前模式</strong>，<code class="language-plaintext highlighter-rouge">MAPPING</code>=建图（地图还在长、还在新增关键帧），<code class="language-plaintext highlighter-rouge">LOCALIZATION</code>=定位（已熟悉区域不再新增关键帧，降低内存占用）</td>
     </tr>

@@ -157,8 +157,8 @@
 <p>发起 → 建候选池 → 逐点走访 → 终态：</p>
 
 <ol>
-  <li><strong>请求合法性检查</strong>：<code class="language-plaintext highlighter-rouge">search_radius &lt; 0</code> 直接拒绝（定向导航是自主搜索专属）；原地旋转（spin）任务运行中拒绝；已有任务运行中返回幂等成功（不中断当前任务）。</li>
-  <li><strong>候选池生成</strong>：地图（包围盒）面积 ≥ <code class="language-plaintext highlighter-rouge">free_pool_map_area_thr</code> 才建池——方格采样全图自由点，经关键帧约束过滤（只保留真实观察过的区域）和 Nav2 路径验证（规划不达的点剔除，仅可视化）。<strong>图过小或池为空 → 直接进入终态 <code class="language-plaintext highlighter-rouge">EXHAUSTED</code></strong>。</li>
+  <li><strong>请求合法性检查</strong>：<code class="language-plaintext highlighter-rouge">search_radius &lt; 0</code> 直接拒绝（定向导航是自主搜索专属）；原地旋转（spin）任务运行中拒绝；自主探索 / 关键帧任务在跑时拒绝（不抢占，<code class="language-plaintext highlighter-rouge">&lt;task&gt; running, stop it first</code>）；已有 search / patrol / 定向导航任务运行中返回幂等成功（不中断当前任务）。互斥细则见 1.5。</li>
+  <li><strong>候选池生成</strong>：地图（包围盒）面积 ≥ <code class="language-plaintext highlighter-rouge">patrol_map_area_thr</code> 才建池——方格采样全图自由点，经关键帧约束过滤（只保留真实观察过的区域）和 Nav2 路径验证（规划不达的点剔除，仅可视化）。<strong>图过小或池为空 → 直接进入终态 <code class="language-plaintext highlighter-rouge">EXHAUSTED</code></strong>。</li>
   <li><strong>走访循环</strong>：全图巡逻按”距机器人实时位姿就近”选点，区域巡逻按池生成序；每个候选点导航前往，到访/失败/取消后处理下一个。循环巡逻（<code class="language-plaintext highlighter-rouge">patrol_loop_count</code>）时每遍池尽后重采样候选池并清空灰名单续巡，直至巡完指定遍数或被停止。</li>
   <li><strong>终态</strong>：见 1.2 状态表。</li>
 </ol>
@@ -280,7 +280,7 @@
   <tbody>
     <tr>
       <td><code class="language-plaintext highlighter-rouge">map_too_small</code></td>
-      <td>costmap 包围盒面积低于 <code class="language-plaintext highlighter-rouge">free_pool_map_area_thr</code>；先完成建图或检查地图范围</td>
+      <td>costmap 包围盒面积低于 <code class="language-plaintext highlighter-rouge">patrol_map_area_thr</code>；先完成建图或检查地图范围</td>
     </tr>
     <tr>
       <td><code class="language-plaintext highlighter-rouge">costmap_unavailable</code></td>
@@ -462,14 +462,15 @@ ros2 service call /explore/get_search_result tros_frontier_exploration/srv/Searc
   </tbody>
 </table>
 
-<p>例如，8 个候选点的自动预算为 <code class="language-plaintext highlighter-rouge">30 + 60 × 8 = 510</code> 秒。上述 30/60/180/900 为代码内固定值，不随 <code class="language-plaintext highlighter-rouge">params.yaml</code> 配置；<code class="language-plaintext highlighter-rouge">N</code> 的上限由 <code class="language-plaintext highlighter-rouge">free_pool_max_goals</code> 控制（默认 20）。</p>
+<p>例如，8 个候选点的自动预算为 <code class="language-plaintext highlighter-rouge">30 + 60 × 8 = 510</code> 秒。上述 30/60/180/900 为代码内固定值，不随 <code class="language-plaintext highlighter-rouge">params.yaml</code> 配置；<code class="language-plaintext highlighter-rouge">N</code> 的上限由 <code class="language-plaintext highlighter-rouge">patrol_max_goals</code> 控制（默认 20）。</p>
 
 <h3 id="15-与其他任务的互斥">1.5 与其他任务的互斥</h3>
 
 <ul>
   <li><strong>与重定位互斥</strong>：重定位中发起巡逻返回 <code class="language-plaintext highlighter-rouge">success=false</code>，响应消息为 <code class="language-plaintext highlighter-rouge">relocating in progress</code>。请求不会排队或启动巡逻，也不会改变现有任务状态；调用方需在重定位结束后重新发起。</li>
   <li><strong>与原地旋转（spin）互斥</strong>：spin 运行中发起巡逻被拒绝（响应消息 <code class="language-plaintext highlighter-rouge">spin running, wait spin_status DONE</code>）。</li>
-  <li><strong>与点导航互斥</strong>：已有任务运行时发起巡逻返回<strong>幂等成功</strong>（<code class="language-plaintext highlighter-rouge">already running</code>），当前任务继续执行——需要按新参数巡逻时，先 <code class="language-plaintext highlighter-rouge">stop_patrol</code> 停止当前任务。</li>
+  <li><strong>与主任务（自主探索 / 关键帧任务）互斥，不抢占</strong>：主任务在跑时发起巡逻被拒绝，返回 <code class="language-plaintext highlighter-rouge">success=false</code>，响应消息为 <code class="language-plaintext highlighter-rouge">&lt;task&gt; running, stop it first</code>（<code class="language-plaintext highlighter-rouge">&lt;task&gt;</code> 为 <code class="language-plaintext highlighter-rouge">exploration</code> 或 <code class="language-plaintext highlighter-rouge">keyframe task</code>；含探索启动自旋期）。请求不会排队、不启动巡逻，也不改变当前任务；需先停掉当前任务（<code class="language-plaintext highlighter-rouge">/explore/start_stop false</code> 或 <code class="language-plaintext highlighter-rouge">start_stop_searching_keyframe false</code>）再发起。巡逻在跑时反向发探索/关键帧请求同样被拒。</li>
+  <li><strong>与已有搜索/巡逻/点导航互斥</strong>：已有 search / patrol / 定向导航任务运行时发起巡逻返回<strong>幂等成功</strong>（<code class="language-plaintext highlighter-rouge">already running</code>），当前任务继续执行、不按新参数重启——需要按新参数巡逻时，先 <code class="language-plaintext highlighter-rouge">stop_patrol</code> 停止当前任务。</li>
 </ul>
 
 <h2 id="2-接口参考">2. 接口参考</h2>
@@ -543,7 +544,7 @@ ros2 service call /explore/get_search_result tros_frontier_exploration/srv/Searc
   </tbody>
 </table>
 
-<p>响应：<code class="language-plaintext highlighter-rouge">success</code> + <code class="language-plaintext highlighter-rouge">message</code>（<code class="language-plaintext highlighter-rouge">search started</code>=已启动；<code class="language-plaintext highlighter-rouge">already running (idempotent, ...)</code>=幂等成功；重定位中返回 <code class="language-plaintext highlighter-rouge">success=false</code> 和 <code class="language-plaintext highlighter-rouge">relocating in progress</code>，不会启动巡逻，见 1.5）。</p>
+<p>响应：<code class="language-plaintext highlighter-rouge">success</code> + <code class="language-plaintext highlighter-rouge">message</code>（<code class="language-plaintext highlighter-rouge">search started</code>=已启动；<code class="language-plaintext highlighter-rouge">already running (idempotent, ...)</code>=幂等成功；重定位中返回 <code class="language-plaintext highlighter-rouge">success=false</code> 和 <code class="language-plaintext highlighter-rouge">relocating in progress</code>；自主探索 / 关键帧任务在跑时返回 <code class="language-plaintext highlighter-rouge">success=false</code> 和 <code class="language-plaintext highlighter-rouge">&lt;task&gt; running, stop it first</code>——两种拒绝都不会启动巡逻，见 1.5）。</p>
 
 <blockquote>
   <p>场景名称与主手册 <a href="../index.html#77-自主巡逻">7.7 自主巡逻</a> 场景能力表对应：[全屋移动监控] / [重点区域看护] / [定时/离家值守]。</p>
@@ -635,7 +636,11 @@ ros2 service call /explore/get_search_result tros_frontier_exploration/srv/Searc
 
 <h2 id="3-参数参考">3. 参数参考</h2>
 
-<p>参数位于 <code class="language-plaintext highlighter-rouge">params.yaml</code> 的 explore 段，修改后重启 solution 生效（同主手册 4.6）：</p>
+<p>参数位于 <code class="language-plaintext highlighter-rouge">params.yaml</code> 的 explore 段，修改后重启 solution 生效（同主手册 4.6）。默认值为 <code class="language-plaintext highlighter-rouge">params.yaml</code> 当前值。</p>
+
+<blockquote>
+  <p><code class="language-plaintext highlighter-rouge">patrol_*</code> 这组参数是<strong>自由点候选池</strong>的参数：自主搜索（search）的 FREE 段与巡逻共用同一候选池（同一条建池路径），所以它们对 search 与 patrol 同时生效，不是只管巡逻。2026-12-17 由 <code class="language-plaintext highlighter-rouge">free_pool_*</code> 改名而来；<code class="language-plaintext highlighter-rouge">params.yaml</code> 里若还写旧键，<code class="language-plaintext highlighter-rouge">run_launch.sh</code> 起栈前会报错退出并打印改名对照，不会静默忽略。</p>
+</blockquote>
 
 <table>
   <thead>
@@ -648,40 +653,58 @@ ros2 service call /explore/get_search_result tros_frontier_exploration/srv/Searc
   </thead>
   <tbody>
     <tr>
-      <td><code class="language-plaintext highlighter-rouge">free_pool_map_area_thr</code></td>
+      <td><code class="language-plaintext highlighter-rouge">patrol_map_area_thr</code></td>
       <td>20.0</td>
       <td>m²（包围盒估算）</td>
       <td>建池门槛：地图面积低于该值不生成候选池，发起巡逻立即 <code class="language-plaintext highlighter-rouge">EXHAUSTED</code>，附 <code class="language-plaintext highlighter-rouge">empty_reason:map_too_small</code></td>
     </tr>
     <tr>
-      <td><code class="language-plaintext highlighter-rouge">free_pool_cell_size</code></td>
+      <td><code class="language-plaintext highlighter-rouge">patrol_cell_size</code></td>
       <td>3.0</td>
       <td>m</td>
-      <td>采样方格边长（控制巡逻点密度）：每方格取最大 free 连通域质心作为候选</td>
+      <td>采样方格边长（控制巡逻点密度）：每方格取 clearance 达标集合中离 free 质心最近者作为候选（见 <code class="language-plaintext highlighter-rouge">patrol_min_clearance</code>）</td>
     </tr>
     <tr>
-      <td><code class="language-plaintext highlighter-rouge">free_pool_max_goals</code></td>
+      <td><code class="language-plaintext highlighter-rouge">patrol_max_goals</code></td>
       <td>20</td>
       <td>个</td>
       <td>候选池上限：超限按最远点采样（FPS，保证截断后均匀覆盖全图）截取，直接限制单轮巡逻点数与时长</td>
     </tr>
     <tr>
-      <td><code class="language-plaintext highlighter-rouge">free_pool_min_area_ratio</code></td>
+      <td><code class="language-plaintext highlighter-rouge">patrol_min_area_ratio</code></td>
       <td>2.0</td>
       <td>系数</td>
       <td>候选盘最小连通 free 面积 = ratio × π × robot_radius²，过滤碎小 free 区域</td>
     </tr>
     <tr>
-      <td><code class="language-plaintext highlighter-rouge">free_pool_kf_radius</code></td>
-      <td>1.0</td>
+      <td><code class="language-plaintext highlighter-rouge">patrol_kf_radius</code></td>
+      <td>1.5</td>
       <td>m（经验值待校准）</td>
-      <td>关键帧约束半径：候选点该半径内关键帧数（mapGraph 节点位姿 = 机器人真实驶过观察过的位置）≥ <code class="language-plaintext highlighter-rouge">free_pool_kf_min_count</code> 才合格——防止 costmap 投影外推产生的”从未驶过区域”假 free 点；<code class="language-plaintext highlighter-rouge">&lt;=0</code> 禁用</td>
+      <td>关键帧约束半径：候选点该半径内关键帧数（mapGraph 节点位姿 = 机器人真实驶过观察过的位置）≥ <code class="language-plaintext highlighter-rouge">patrol_kf_min_count</code> 才合格——防止 costmap 投影外推产生的”从未驶过区域”假 free 点；<code class="language-plaintext highlighter-rouge">&lt;=0</code> 禁用</td>
     </tr>
     <tr>
-      <td><code class="language-plaintext highlighter-rouge">free_pool_kf_min_count</code></td>
+      <td><code class="language-plaintext highlighter-rouge">patrol_kf_min_count</code></td>
       <td>1</td>
       <td>个</td>
       <td>关键帧约束的最少关键帧数</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">patrol_min_clearance</code></td>
+      <td>0.30</td>
+      <td>m（经验值待校准）</td>
+      <td>离障约束：候选方格内最大离障距离（到最近 INSCRIBED/LETHAL 障碍的欧氏距离）低于该值则该方格不产候选，贴障凹窝在采样期剔除；选点取 clearance 达标集合中离质心最近者。<code class="language-plaintext highlighter-rouge">&lt;=0</code> 禁用；池被滤空时自动去掉该约束重算一次兜底</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">patrol_min_goal_sep</code></td>
+      <td>1.5</td>
+      <td>m（经验值待校准）</td>
+      <td>候选点间最小间距：池生成后按 clearance 降序 NMS 去重（走廊交汇/开阔区跨格处多格峰同指一处），簇内保留离障最远者。<code class="language-plaintext highlighter-rouge">&lt;=0</code> 禁用</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">patrol_rebuild_gate_timeout</code></td>
+      <td>15.0</td>
+      <td>s（经验值待校准）</td>
+      <td>切图后候选池重建的渡越收敛门超时：只采信「重建决策之后收到的 costmap」，空池重试到超时后拿现有数据诚实重建（重锚瞬态 TF 与 costmap 短暂不同系，按旧格生成会静默 0 候选）</td>
     </tr>
   </tbody>
 </table>
@@ -721,7 +744,7 @@ ros2 service call /explore/get_search_result tros_frontier_exploration/srv/Searc
     <tr>
       <td>终态 <code class="language-plaintext highlighter-rouge">TIMEOUT</code> 且 <code class="language-plaintext highlighter-rouge">n &lt; N</code></td>
       <td>预算小于清单规模所需（或等待占用过多预算）</td>
-      <td>显式传大 <code class="language-plaintext highlighter-rouge">timeout</code>，或调小 <code class="language-plaintext highlighter-rouge">free_pool_max_goals</code></td>
+      <td>显式传大 <code class="language-plaintext highlighter-rouge">timeout</code>，或调小 <code class="language-plaintext highlighter-rouge">patrol_max_goals</code></td>
     </tr>
     <tr>
       <td>超过 <code class="language-plaintext highlighter-rouge">timeout</code> 后仍继续前往当前点</td>
@@ -734,9 +757,14 @@ ros2 service call /explore/get_search_result tros_frontier_exploration/srv/Searc
       <td>先 <code class="language-plaintext highlighter-rouge">stop_patrol</code>，再按新参数发起</td>
     </tr>
     <tr>
+      <td>响应 <code class="language-plaintext highlighter-rouge">success=false</code>，消息 <code class="language-plaintext highlighter-rouge">... running, stop it first</code></td>
+      <td>不抢占互斥——自主探索 / 关键帧任务在跑</td>
+      <td>先停当前任务（<code class="language-plaintext highlighter-rouge">/explore/start_stop false</code> 或 <code class="language-plaintext highlighter-rouge">start_stop_searching_keyframe false</code>），再发起巡逻</td>
+    </tr>
+    <tr>
       <td>候选点明显偏少</td>
-      <td>关键帧约束过滤（<code class="language-plaintext highlighter-rouge">free_pool_kf_radius</code>）或 Nav2 路径验证剔除</td>
-      <td>新建图区域先让机器人驶过；必要时临时调小/禁用 <code class="language-plaintext highlighter-rouge">free_pool_kf_radius</code> 观察</td>
+      <td>关键帧约束过滤（<code class="language-plaintext highlighter-rouge">patrol_kf_radius</code>）或 Nav2 路径验证剔除</td>
+      <td>新建图区域先让机器人驶过；必要时临时调小/禁用 <code class="language-plaintext highlighter-rouge">patrol_kf_radius</code> 观察</td>
     </tr>
   </tbody>
 </table>
