@@ -660,12 +660,8 @@ run_rviz=False run_foxglove=True \
 bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 ```
 
-此时PC打开WEB浏览器（chrome/firefox/edge）输入 http://IP:8000（IP为RDK IP地址），能够查看到相机画面。
-Foxglove上，将3D面板的参考系（Fixed frame / Display frame）设置为base_footprint，在话题列表勾选`/object_point_cloud`，移动底盘，确保Foxglove上渲染的点云是平面。
-
-| WEB可视化 | Foxglove可视化 |
-| :---: | :---: |
-| <img src="images/image_026.png" height="300"> | <img src="images/image_027.png" height="300"> |
+Foxglove上，将三维面板的参考系（Fixed frame / Display frame）设置为base_footprint，在话题列表勾选`/object_point_cloud`，并点击三维面板右上角的3D图标，移动底盘，确保Foxglove上渲染的点云是平面。
+ <img src="images/image_027.png" height="450" width="800"> 
 
 #### 更新标定参数
 RDK终端将会打印如下标定结果信息：
@@ -707,11 +703,8 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 
 <img src="images/image_028.png" width="600">
 
-Foxglove上，将3D面板的参考系（Fixed frame / Display frame）设置为base_link/base_footprint，在话题列表勾选`/object_point_cloud`。在机器人前方摆放障碍物，可以看到识别出的纸巾盒和水杯两种障碍物的点云：
-
-| WEB可视化 | Foxglove可视化 |
-| :---: | :---: |
-| <img src="images/image_029.png" height="300"> | <img src="images/image_030.png" height="300"> |
+Foxglove上，将三维面板的参考系（Fixed frame / Display frame）设置为base_link/base_footprint，在话题列表勾选`/object_point_cloud`，并点击三维面板右上角的3D图标。在机器人前方摆放障碍物，可以看到识别出的纸巾盒和水杯两种障碍物的点云：
+ <img src="images/image_030.png" height="450" width="800"> 
 
 ### 6.2 底盘高度标定
 通过标定，得到底盘的高度，用于过滤高于底盘的障碍物，使机器人能够从高于底盘的障碍物下方通过（例如从桌子下面穿过）。不同工装对应的参数不同。
@@ -747,7 +740,7 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 
 Foxglove上，在话题列表勾选`/object_point_cloud`打开障碍物点云的渲染，并将点大小调至可辨识的大小，如下图：
 
-<img src="images/image_033.png" width="800">
+<img src="images/image_033.png" height="450" width="800">
 
 其中障碍物1和障碍物2的离地高度低于阈值0.22m，障碍物3整个区域的离地高度高于阈值0.22m。可以看到地图只有障碍物1和障碍物2的渲染，无障碍物3，说明标定参数生效。
 
