@@ -633,7 +633,7 @@ bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">-
     </tr>
     <tr>
       <td><code class="language-plaintext highlighter-rouge">unlc all traj max: 0.00m</code></td>
-      <td>本次运行（节点启动以来）<strong>跨子图</strong>无回环距离的历史峰值，只增不减：回环、子图切换都不清零，节点重启归零。若机器人还没动头几行就很大，是启动定位跳变污染，不是真的峰值</td>
+      <td>本次运行（节点启动以来）<strong>跨子图</strong>无回环距离的历史峰值，只增不减：回环、子图切换都不清零，节点重启归零。<strong>从首个回环/近邻检测之后才开始统计</strong>：定位模式启动先重定位（map 帧在首个回环被接受时才跳到真实变换），之前的量未锚定、不计入；建图模式空库起步时，首个回环前那段真实行驶同样不计入</td>
     </tr>
     <tr>
       <td><strong><code class="language-plaintext highlighter-rouge">slam: LOCALIZATION</code></strong></td>

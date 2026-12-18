@@ -891,7 +891,7 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 
 #### 停止建图与地图优化
 
-自主探索建图完成后，按以下标准流程收尾：
+自主探索建图完成后或者需要停止建图时，按以下标准流程收尾：
 
 1. **停止建图**：点击 `StopMapping` 面板，取消当前导航目标，探索状态回到 `IDLE`。
 2. **地图优化**：点击 `StartOptimizeMap` 面板启动地图优化，在已建图区域内行驶补充收集关键帧，提升地图质量。
