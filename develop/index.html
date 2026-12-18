@@ -1394,6 +1394,7 @@ bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">-
 
   <ol>
     <li>启动建图必须显式指定 <code class="language-plaintext highlighter-rouge">localization=False</code>（<code class="language-plaintext highlighter-rouge">params.yaml</code> 默认 <code class="language-plaintext highlighter-rouge">localization: True</code>），<strong>开启建图模式</strong>。</li>
+    <li>判断当前是建图模式还是定位模式：看 Foxglove <code class="language-plaintext highlighter-rouge">/tros_diagnostics</code> 面板统计行中的 <code class="language-plaintext highlighter-rouge">slam: MAPPING</code>（建图模式）或 <code class="language-plaintext highlighter-rouge">slam: LOCALIZATION</code>（定位模式），该字段来自 SLAM 节点 rtabmap 的实时状态并持续刷新；没有 Foxglove 时，在开发板终端执行 <code class="language-plaintext highlighter-rouge">ros2 param get /rtabmap Mem/IncrementalMemory</code>，返回值为 <code class="language-plaintext highlighter-rouge">true</code>（不区分大小写）即建图模式、<code class="language-plaintext highlighter-rouge">false</code> 即定位模式。</li>
     <li>默认使用 PC 端 Foxglove 进行渲染，Foxglove 连接开发板的方法见 <a href="#48-使用-foxglove-展示">4.8 使用 Foxglove 展示</a>。将3D面板<strong>参考系</strong>的 <code class="language-plaintext highlighter-rouge">Fixed frame</code> 和 <code class="language-plaintext highlighter-rouge">Display frame</code> 设置为 <code class="language-plaintext highlighter-rouge">map</code> 。</li>
     <li>当Foxglove上渲染出地图，并且<code class="language-plaintext highlighter-rouge">/explore/status</code>面板的<code class="language-plaintext highlighter-rouge">data</code>为IDLE时，表示启动完成，可以开始启动自主探索建图或手动遥控建图（方法参考后续章节）。</li>
     <li>建图过程中，Foxglove上<code class="language-plaintext highlighter-rouge">tros_diagnostics</code>面板会显示当前地图面积（map known area）并实时刷新。</li>
@@ -1420,9 +1421,19 @@ bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">-
 <ol>
   <li><strong>停止建图</strong>：点击 <code class="language-plaintext highlighter-rouge">StopMapping</code> 面板，取消当前导航目标，探索状态回到 <code class="language-plaintext highlighter-rouge">IDLE</code>。</li>
   <li><strong>地图优化</strong>：点击 <code class="language-plaintext highlighter-rouge">StartOptimizeMap</code> 面板启动地图优化，在已建图区域内行驶补充收集关键帧，提升地图质量。</li>
+  <li><strong>确认优化完成</strong>：地图优化自动分两个阶段执行——先在已建图区域内走访补拍关键帧，再对全图巡访一遍。点击 <code class="language-plaintext highlighter-rouge">StartOptimizeMap</code> 后，Foxglove 的 <code class="language-plaintext highlighter-rouge">/explore/status</code> 面板显示 <code class="language-plaintext highlighter-rouge">map optimize running</code> 表示优化已在进行中；当该面板显示 <code class="language-plaintext highlighter-rouge">map optimize done</code> 时，表示两个阶段全部完成、优化成功，可进入下一步；若显示 <code class="language-plaintext highlighter-rouge">map optimize failed</code>，表示优化未完整执行（例如部分区域无法到达，或中途被 <code class="language-plaintext highlighter-rouge">StopMapping</code> 停止），排除原因后可再次点击 <code class="language-plaintext highlighter-rouge">StartOptimizeMap</code> 重新优化。</li>
   <li><strong>地图检查</strong>：地图优化完成后，检查地图是否存在偏移或者其他明显错误；如存在错误，需要再次执行<strong>地图优化</strong>；若优化后仍存在错误，需要删除地图重新建图（删除旧地图与重新启动建图的方法见 <a href="#启动solution">启动solution</a>）。</li>
   <li><strong>保存地图</strong>：在启动终端按 <code class="language-plaintext highlighter-rouge">Ctrl-C</code> 优雅退出，等待程序完成保存并将地图写入 <code class="language-plaintext highlighter-rouge">/userdata/rtabmap/office.db</code>（请勿直接断电或 <code class="language-plaintext highlighter-rouge">kill -9</code> 强杀，否则可能丢失地图数据），之后即可进入 <a href="#74-导航和避障">7.4 导航和避障</a> 使用该地图启动定位导航。</li>
 </ol>
+
+<blockquote>
+  <p><strong>提示</strong></p>
+
+  <ol>
+    <li>优化进行中，<code class="language-plaintext highlighter-rouge">/explore/status</code> 面板会滚动显示走访进度（如 <code class="language-plaintext highlighter-rouge">SEARCHING_KEYFRAMES</code>、<code class="language-plaintext highlighter-rouge">goal_result=…</code>），<code class="language-plaintext highlighter-rouge">/explore/search_status</code> 面板显示第二阶段的全图巡访进度（<code class="language-plaintext highlighter-rouge">PATROL:n/N</code>）；这些都不是终态，完成与否只认 <code class="language-plaintext highlighter-rouge">map optimize done</code> / <code class="language-plaintext highlighter-rouge">map optimize failed</code>。</li>
+    <li>面板只显示最新一条消息，终态可能被后续消息刷新；在日志面板过滤 <code class="language-plaintext highlighter-rouge">map optimize</code> 可回看 <code class="language-plaintext highlighter-rouge">running</code> → <code class="language-plaintext highlighter-rouge">done</code>/<code class="language-plaintext highlighter-rouge">failed</code> 的完整记录。</li>
+  </ol>
+</blockquote>
 
 <h4 id="手动控制建图">手动控制建图</h4>
 
@@ -1488,12 +1499,13 @@ bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">-
   <ol>
     <li>本方案采用<strong>先建图再定位</strong>的使用方式：运行本节前请先按 <a href="#73-vslam建图">7.3 VSLAM建图</a> 完成建图并保存 <code class="language-plaintext highlighter-rouge">/userdata/rtabmap/office.db</code>；地图文件不存在时请勿以定位模式（<code class="language-plaintext highlighter-rouge">localization=True</code>）启动。</li>
     <li>定位模式下运行期间固定保持定位模式，即使移动到未建图区域，也不会自动切回建图模式。如需开启自动模式切换，详见 <a href="guides/slam_modes.html">SLAM 模式与子图管理深度指南</a>。</li>
+    <li>启动后确认当前处于定位模式的方法（<code class="language-plaintext highlighter-rouge">/tros_diagnostics</code> 面板 <code class="language-plaintext highlighter-rouge">slam: LOCALIZATION</code>，或 <code class="language-plaintext highlighter-rouge">ros2 param get /rtabmap Mem/IncrementalMemory</code> 返回 <code class="language-plaintext highlighter-rouge">false</code>）见 <a href="#73-vslam建图">7.3 VSLAM建图</a> 提示第 2 条。</li>
   </ol>
 </blockquote>
 
 <h4 id="启动时重定位">启动时重定位</h4>
 
-<p>定位模式下，SLAM启动后，机器人将会自动进入到重定位状态。定位成功后，Foxglove 的 <code class="language-plaintext highlighter-rouge">/explore/status</code> 面板将会显示重定位成功信息（<code class="language-plaintext highlighter-rouge">Relocate successfully (largest-component anchored), time cost X seconds</code>），同时 <code class="language-plaintext highlighter-rouge">/tros_diagnostics</code> 面板中 <code class="language-plaintext highlighter-rouge">slam:</code> 变为 <code class="language-plaintext highlighter-rouge">LOCALIZATION</code>：</p>
+<p>定位模式下，SLAM启动后，机器人将会自动进入到重定位状态。定位成功后，Foxglove 的 <code class="language-plaintext highlighter-rouge">/explore/status</code> 面板将会显示重定位成功信息（<code class="language-plaintext highlighter-rouge">Relocate successfully (largest-component anchored), time cost X seconds</code>）；<code class="language-plaintext highlighter-rouge">/tros_diagnostics</code> 面板中 <code class="language-plaintext highlighter-rouge">slam:</code> 在定位模式下始终为 <code class="language-plaintext highlighter-rouge">LOCALIZATION</code>（模式判断方法见本节提示第 3 条），不随重定位成败变化：</p>
 
 <blockquote>
   <p><strong>提示</strong></p>

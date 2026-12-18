@@ -873,10 +873,11 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 > **提示**
 >
 > 1. 启动建图必须显式指定 `localization=False`（`params.yaml` 默认 `localization: True`），**开启建图模式**。
-> 2. 默认使用 PC 端 Foxglove 进行渲染，Foxglove 连接开发板的方法见 [4.8 使用 Foxglove 展示](#48-使用-foxglove-展示)。将3D面板**参考系**的 `Fixed frame` 和 `Display frame` 设置为 `map` 。
-> 3. 当Foxglove上渲染出地图，并且`/explore/status`面板的`data`为IDLE时，表示启动完成，可以开始启动自主探索建图或手动遥控建图（方法参考后续章节）。
-> 4. 建图过程中，Foxglove上`tros_diagnostics`面板会显示当前地图面积（map known area）并实时刷新。
-> 5. 默认关闭3D建图，启动建图时使用参数打开：`rtabmap_Grid_3D="'true'"`。开启3D建图将会导致回环检测速度显著变慢，请根据实际需求选择是否开启3D建图。
+> 2. 判断当前是建图模式还是定位模式：看 Foxglove `/tros_diagnostics` 面板统计行中的 `slam: MAPPING`（建图模式）或 `slam: LOCALIZATION`（定位模式），该字段来自 SLAM 节点 rtabmap 的实时状态并持续刷新；没有 Foxglove 时，在开发板终端执行 `ros2 param get /rtabmap Mem/IncrementalMemory`，返回值为 `true`（不区分大小写）即建图模式、`false` 即定位模式。
+> 3. 默认使用 PC 端 Foxglove 进行渲染，Foxglove 连接开发板的方法见 [4.8 使用 Foxglove 展示](#48-使用-foxglove-展示)。将3D面板**参考系**的 `Fixed frame` 和 `Display frame` 设置为 `map` 。
+> 4. 当Foxglove上渲染出地图，并且`/explore/status`面板的`data`为IDLE时，表示启动完成，可以开始启动自主探索建图或手动遥控建图（方法参考后续章节）。
+> 5. 建图过程中，Foxglove上`tros_diagnostics`面板会显示当前地图面积（map known area）并实时刷新。
+> 6. 默认关闭3D建图，启动建图时使用参数打开：`rtabmap_Grid_3D="'true'"`。开启3D建图将会导致回环检测速度显著变慢，请根据实际需求选择是否开启3D建图。
 
 #### 自主探索建图
 
@@ -894,8 +895,14 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 
 1. **停止建图**：点击 `StopMapping` 面板，取消当前导航目标，探索状态回到 `IDLE`。
 2. **地图优化**：点击 `StartOptimizeMap` 面板启动地图优化，在已建图区域内行驶补充收集关键帧，提升地图质量。
-3. **地图检查**：地图优化完成后，检查地图是否存在偏移或者其他明显错误；如存在错误，需要再次执行**地图优化**；若优化后仍存在错误，需要删除地图重新建图（删除旧地图与重新启动建图的方法见 [启动solution](#启动solution)）。
-4. **保存地图**：在启动终端按 `Ctrl-C` 优雅退出，等待程序完成保存并将地图写入 `/userdata/rtabmap/office.db`（请勿直接断电或 `kill -9` 强杀，否则可能丢失地图数据），之后即可进入 [7.4 导航和避障](#74-导航和避障) 使用该地图启动定位导航。
+3. **确认优化完成**：地图优化自动分两个阶段执行——先在已建图区域内走访补拍关键帧，再对全图巡访一遍。点击 `StartOptimizeMap` 后，Foxglove 的 `/explore/status` 面板显示 `map optimize running` 表示优化已在进行中；当该面板显示 `map optimize done` 时，表示两个阶段全部完成、优化成功，可进入下一步；若显示 `map optimize failed`，表示优化未完整执行（例如部分区域无法到达，或中途被 `StopMapping` 停止），排除原因后可再次点击 `StartOptimizeMap` 重新优化。
+4. **地图检查**：地图优化完成后，检查地图是否存在偏移或者其他明显错误；如存在错误，需要再次执行**地图优化**；若优化后仍存在错误，需要删除地图重新建图（删除旧地图与重新启动建图的方法见 [启动solution](#启动solution)）。
+5. **保存地图**：在启动终端按 `Ctrl-C` 优雅退出，等待程序完成保存并将地图写入 `/userdata/rtabmap/office.db`（请勿直接断电或 `kill -9` 强杀，否则可能丢失地图数据），之后即可进入 [7.4 导航和避障](#74-导航和避障) 使用该地图启动定位导航。
+
+> **提示**
+>
+> 1. 优化进行中，`/explore/status` 面板会滚动显示走访进度（如 `SEARCHING_KEYFRAMES`、`goal_result=…`），`/explore/search_status` 面板显示第二阶段的全图巡访进度（`PATROL:n/N`）；这些都不是终态，完成与否只认 `map optimize done` / `map optimize failed`。
+> 2. 面板只显示最新一条消息，终态可能被后续消息刷新；在日志面板过滤 `map optimize` 可回看 `running` → `done`/`failed` 的完整记录。
 
 #### 手动控制建图
 
@@ -941,10 +948,11 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 >
 > 1. 本方案采用**先建图再定位**的使用方式：运行本节前请先按 [7.3 VSLAM建图](#73-vslam建图) 完成建图并保存 `/userdata/rtabmap/office.db`；地图文件不存在时请勿以定位模式（`localization=True`）启动。
 > 2. 定位模式下运行期间固定保持定位模式，即使移动到未建图区域，也不会自动切回建图模式。如需开启自动模式切换，详见 [SLAM 模式与子图管理深度指南](guides/slam_modes.html)。
+> 3. 启动后确认当前处于定位模式的方法（`/tros_diagnostics` 面板 `slam: LOCALIZATION`，或 `ros2 param get /rtabmap Mem/IncrementalMemory` 返回 `false`）见 [7.3 VSLAM建图](#73-vslam建图) 提示第 2 条。
 
 #### 启动时重定位
 
-定位模式下，SLAM启动后，机器人将会自动进入到重定位状态。定位成功后，Foxglove 的 `/explore/status` 面板将会显示重定位成功信息（`Relocate successfully (largest-component anchored), time cost X seconds`），同时 `/tros_diagnostics` 面板中 `slam:` 变为 `LOCALIZATION`：
+定位模式下，SLAM启动后，机器人将会自动进入到重定位状态。定位成功后，Foxglove 的 `/explore/status` 面板将会显示重定位成功信息（`Relocate successfully (largest-component anchored), time cost X seconds`）；`/tros_diagnostics` 面板中 `slam:` 在定位模式下始终为 `LOCALIZATION`（模式判断方法见本节提示第 3 条），不随重定位成败变化：
 
 > **提示**
 >
