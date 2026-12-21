@@ -882,7 +882,7 @@ ros2 run foxglove_bridge foxglove_bridge
   <p><strong>提示</strong></p>
 
   <ul>
-    <li>移动solution支持使用rviz和foxglove进行数据可视化，启动时使用<code class="language-plaintext highlighter-rouge">run_rviz</code>和<code class="language-plaintext highlighter-rouge">run_foxglove</code>参数进行开关。<code class="language-plaintext highlighter-rouge">params.yaml</code>中默认<code class="language-plaintext highlighter-rouge">run_rviz=False run_foxglove=True</code>，即默认使用Foxglove并自动启动foxglove bridge。</li>
+    <li>移动solution支持使用rviz和foxglove进行数据可视化，启动时使用<code class="language-plaintext highlighter-rouge">run_rviz</code>和<code class="language-plaintext highlighter-rouge">run_foxglove</code>参数进行开关。<code class="language-plaintext highlighter-rouge">params.yaml</code>中默认<code class="language-plaintext highlighter-rouge">run_rviz=False run_foxglove=True</code>，即<strong>默认使用Foxglove</strong>并自动启动foxglove bridge。</li>
     <li>例如启动时<code class="language-plaintext highlighter-rouge">run_rviz=False run_foxglove=True</code>表示使用foxglove进行数据可视化，将会自动启动 foxglove bridge 。<code class="language-plaintext highlighter-rouge">run_rviz=True run_foxglove=False</code>表示使用rviz进行数据可视化（本手册各示例命令均按 Foxglove 方式显式指定）。</li>
     <li>单独调试rviz显示配置的方法，参考FAQ「只启动rviz」章节。</li>
   </ul>
@@ -1257,7 +1257,55 @@ bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">-
 <h3 id="72-双目视觉里程计vio">7.2 双目视觉里程计（VIO）</h3>
 <p>本章节介绍如何启动双目视觉里程计，并可视化机器人的移动轨迹。</p>
 
-<h4 id="启动vio">启动VIO</h4>
+<p>VIO 示例按以下 3 步顺序进行，从启动 VIO 开始，到遥控机器人验证轨迹结束。建议对照下表逐项核对每一步的完成标志，避免遗漏步骤；各步骤的详细操作见后续小节。</p>
+
+<pre><code class="language-mermaid">flowchart TD
+    s1["1 启动VIO"]
+    s2["2 配置Foxglove"]
+    s3["3 远程操纵测试"]
+    finish["完成"]
+
+    s1 --&gt; s2 --&gt; s3 --&gt; finish
+</code></pre>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">步骤</th>
+      <th>功能</th>
+      <th>操作</th>
+      <th>完成标志（核对项）</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center"><a href="#1-启动vio">1 启动VIO</a></td>
+      <td>启动双目深度估计与 VIO，输出里程计与轨迹话题</td>
+      <td>终端运行启动命令（不含 SLAM、导航、探索）</td>
+      <td>终端无报错；foxglove bridge 随 solution 自动运行</td>
+    </tr>
+    <tr>
+      <td style="text-align: center"><a href="#2-配置foxglove">2 配置Foxglove</a></td>
+      <td>连接 Foxglove 并显示 VIO 轨迹</td>
+      <td>连接 RDK X5 并导入 layout；勾选 <code class="language-plaintext highlighter-rouge">/drobotics_vio/pathimu</code>；参考系设为 <code class="language-plaintext highlighter-rouge">base_link</code></td>
+      <td>bridge 终端输出 <code class="language-plaintext highlighter-rouge">publishing connection graph</code>；3D 面板参考系为 <code class="language-plaintext highlighter-rouge">base_link</code></td>
+    </tr>
+    <tr>
+      <td style="text-align: center"><a href="#3-远程操纵测试">3 远程操纵测试</a></td>
+      <td>遥控机器人移动，验证 VIO 轨迹渲染</td>
+      <td>用「远程操纵」面板方向键控制机器人移动</td>
+      <td>Foxglove 上渲染出机器人移动轨迹（<code class="language-plaintext highlighter-rouge">/drobotics_vio/pathimu</code>）</td>
+    </tr>
+  </tbody>
+</table>
+
+<blockquote>
+  <p><strong>提示</strong></p>
+
+  <p>第 2 步勾选 <code class="language-plaintext highlighter-rouge">/drobotics_vio/pathimu</code> 是第 3 步看到轨迹的前提：默认布局不显示轨迹，未勾选不会渲染。</p>
+</blockquote>
+
+<h4 id="1-启动vio">1 启动VIO</h4>
 
 <p>打开RDK X5终端，运行如下命令，包含双目深度估计，VIO，Foxglove可视化：</p>
 
@@ -1269,7 +1317,7 @@ bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">-
 bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--share</span><span class="sb">`</span>/launch/run_launch.sh
 </code></pre></div></div>
 
-<h4 id="配置foxglove">配置Foxglove</h4>
+<h4 id="2-配置foxglove">2 配置Foxglove</h4>
 <p>启动后foxglove bridge会随solution自动运行，无需手动启动。</p>
 
 <ol>
@@ -1278,7 +1326,7 @@ bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">-
   <li>将3D面板<strong>参考系</strong>的 <code class="language-plaintext highlighter-rouge">Fixed frame</code> 和 <code class="language-plaintext highlighter-rouge">Display frame</code> 设置为 <code class="language-plaintext highlighter-rouge">base_link</code> 。</li>
 </ol>
 
-<h4 id="远程操纵面板">远程操纵面板</h4>
+<h4 id="3-远程操纵测试">3 远程操纵测试</h4>
 <p>导入套件layout后，Foxglove中已包含「远程操纵」面板，无需额外配置。使用该面板遥控机器人移动：点击方向键控制机器人前进、后退、左转、右转，松开后停止。</p>
 
 <p>面板以 10 Hz 向 <code class="language-plaintext highlighter-rouge">/cmd_vel</code> 话题发布 <code class="language-plaintext highlighter-rouge">geometry_msgs/Twist</code> 速度指令，各方向对应的速度为：</p>
@@ -1312,7 +1360,7 @@ bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">-
 
 <p><strong>测试</strong></p>
 
-<p>使用「远程操纵」面板遥控机器人移动，Foxglove上将会渲染机器人移动轨迹：</p>
+<p>使用「远程操纵」面板遥控机器人移动，Foxglove 上将会渲染机器人移动轨迹（即「配置Foxglove」第 2 步勾选的 <code class="language-plaintext highlighter-rouge">/drobotics_vio/pathimu</code> VIO 轨迹；默认布局不显示轨迹，未勾选则不会渲染）：</p>
 
 <p><img src="images/vio.gif" width="900" /></p>
 
@@ -1320,7 +1368,85 @@ bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">-
 
 <p>本章节介绍如何使用VSLAM生成用于导航的2D地图。</p>
 
-<h4 id="启动solution">启动solution</h4>
+<p>建图按以下 6 步顺序进行，从启动 solution 开始，到退出 solution 保存地图结束。建议对照下表逐项核对每一步的完成标志，避免遗漏步骤；各步骤的详细操作见后续小节。</p>
+
+<pre><code class="language-mermaid">flowchart TD
+    s1["1 建图模式启动移动solution"]
+    s2["2 建图（自主建图 / 手动控制）"]
+    s3["3 停止建图（Stop）"]
+    s4["4 优化地图（StartOptimizeMap）"]
+    v4{"4 优化结果"}
+    s5{"5 检查地图"}
+    s6["6 保存地图（Ctrl-C 退出）"]
+    finish["完成"]
+
+    s1 --&gt; s2 --&gt; s3 --&gt; s4 --&gt; v4
+    v4 -- "failed：重新优化" --&gt; s4
+    v4 -- done --&gt; s5
+    s5 -- "有错误：再次优化" --&gt; s4
+    s5 -- "仍有错误：删库重建" --&gt; s1
+    s5 -- "无错误" --&gt; s6 --&gt; finish
+</code></pre>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">步骤</th>
+      <th>功能</th>
+      <th>操作</th>
+      <th>完成标志（核对项）</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center"><a href="#1-启动solution">1 启动solution</a></td>
+      <td>以建图模式启动移动solution</td>
+      <td>终端运行启动命令（<code class="language-plaintext highlighter-rouge">localization=False</code> 建图模式；重建地图时先删除旧地图）</td>
+      <td>Foxglove 渲染出地图；<code class="language-plaintext highlighter-rouge">/explore/status</code> 面板 <code class="language-plaintext highlighter-rouge">data</code> 为 <code class="language-plaintext highlighter-rouge">IDLE</code>；<code class="language-plaintext highlighter-rouge">/tros_diagnostics</code> 面板显示 <code class="language-plaintext highlighter-rouge">slam: MAPPING</code></td>
+    </tr>
+    <tr>
+      <td style="text-align: center"><a href="#2-建图">2 建图</a></td>
+      <td>行走采集环境数据，构建覆盖所需区域的地图</td>
+      <td>点击 <code class="language-plaintext highlighter-rouge">StartMapping</code> 自主探索，或用「远程操纵」面板 / 键盘手动控制建图</td>
+      <td>地图逐步扩展，覆盖需要导航的区域</td>
+    </tr>
+    <tr>
+      <td style="text-align: center"><a href="#3-停止建图">3 停止建图</a></td>
+      <td>结束建图任务，使地图优化可以启动</td>
+      <td>点击 <code class="language-plaintext highlighter-rouge">Stop</code></td>
+      <td><code class="language-plaintext highlighter-rouge">/explore/status</code> 面板 <code class="language-plaintext highlighter-rouge">data</code> 回到 <code class="language-plaintext highlighter-rouge">IDLE</code></td>
+    </tr>
+    <tr>
+      <td style="text-align: center"><a href="#4-优化地图">4 优化地图</a></td>
+      <td>补拍关键帧并巡访全图，提升地图质量</td>
+      <td>点击 <code class="language-plaintext highlighter-rouge">StartOptimizeMap</code>（自动分两阶段：先在已建图区域内走访补拍关键帧，再对全图巡访）</td>
+      <td>日志面板显示 <code class="language-plaintext highlighter-rouge">map optimize done</code>（<code class="language-plaintext highlighter-rouge">running</code> 表示进行中，<code class="language-plaintext highlighter-rouge">failed</code> 需排除原因后重试）</td>
+    </tr>
+    <tr>
+      <td style="text-align: center"><a href="#5-检查地图">5 检查地图</a></td>
+      <td>确认地图无明显错误，决定保存还是再优化 / 重建</td>
+      <td>在 Foxglove 上检查地图是否有偏移或明显错误</td>
+      <td>无明显错误；有错误则再次执行 4，多次优化后仍有错误则删除旧地图回到 1</td>
+    </tr>
+    <tr>
+      <td style="text-align: center"><a href="#6-保存地图">6 保存地图</a></td>
+      <td>退出移动solution，把地图写入本地供定位导航使用</td>
+      <td>在启动终端按 <code class="language-plaintext highlighter-rouge">Ctrl-C</code>，等待程序退出</td>
+      <td>终端退出，地图已写入 <code class="language-plaintext highlighter-rouge">/userdata/rtabmap/office.db</code></td>
+    </tr>
+  </tbody>
+</table>
+
+<blockquote>
+  <p><strong>提示</strong></p>
+
+  <ol>
+    <li>3 必须在 4 之前完成：自主探索未停止时点击 <code class="language-plaintext highlighter-rouge">StartOptimizeMap</code> 会被拒绝，需先点击 <code class="language-plaintext highlighter-rouge">Stop</code>；采用手动控制建图时可不点 <code class="language-plaintext highlighter-rouge">Stop</code> 直接进入 4。</li>
+    <li>6 必须用 <code class="language-plaintext highlighter-rouge">Ctrl-C</code> 优雅退出，请勿直接断电或 <code class="language-plaintext highlighter-rouge">kill -9</code> 强杀，否则可能丢失地图数据。</li>
+  </ol>
+</blockquote>
+
+<h4 id="1-启动solution">1 启动solution</h4>
 
 <p>打开RDK X5终端，运行如下命令，包含环境感知，VSLAM，导航，自主探索建图，Foxglove可视化：</p>
 
@@ -1359,8 +1485,8 @@ bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">-
       <td style="text-align: left">启动地图优化：在已建图区域内行驶补充收集关键帧，提升地图质量</td>
     </tr>
     <tr>
-      <td style="text-align: left"><code class="language-plaintext highlighter-rouge">StopMapping</code></td>
-      <td style="text-align: left">停止自主探索建图：取消当前导航目标，状态回到 <code class="language-plaintext highlighter-rouge">IDLE</code></td>
+      <td style="text-align: left"><code class="language-plaintext highlighter-rouge">Stop</code></td>
+      <td style="text-align: left">停止当前任务（探索建图 / 地图优化）：取消当前导航目标，状态回到 <code class="language-plaintext highlighter-rouge">IDLE</code></td>
     </tr>
     <tr>
       <td style="text-align: left"><code class="language-plaintext highlighter-rouge">Pause</code></td>
@@ -1402,7 +1528,11 @@ bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">-
   </ol>
 </blockquote>
 
-<h4 id="自主探索建图">自主探索建图</h4>
+<h4 id="2-建图">2 建图</h4>
+
+<p>建图有两种方式，可单独使用，也可交替使用：</p>
+
+<h5 id="自主探索建图">自主探索建图</h5>
 
 <p>通过<code class="language-plaintext highlighter-rouge">StartMapping</code>面板启动自主探索建图后， Foxglove 端的渲染：</p>
 
@@ -1414,28 +1544,7 @@ bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">-
   <p>自主探索建图过程中，选择Pause（暂停）按键将会暂停探索，并将本次探索目标位置加入灰名单，选择Resume（继续）按键将会选择一个新的目标位置进行探索。如果需要跳过当前探索目标，可以使用Pause（暂停）功能。</p>
 </blockquote>
 
-<h4 id="停止建图与地图优化">停止建图与地图优化</h4>
-
-<p>自主探索建图完成后或者需要停止建图时，按以下标准流程收尾：</p>
-
-<ol>
-  <li><strong>停止建图</strong>：点击 <code class="language-plaintext highlighter-rouge">StopMapping</code> 面板，取消当前导航目标，探索状态回到 <code class="language-plaintext highlighter-rouge">IDLE</code>。</li>
-  <li><strong>地图优化</strong>：点击 <code class="language-plaintext highlighter-rouge">StartOptimizeMap</code> 面板启动地图优化，在已建图区域内行驶补充收集关键帧，提升地图质量。</li>
-  <li><strong>确认优化完成</strong>：地图优化自动分两个阶段执行——先在已建图区域内走访补拍关键帧，再对全图巡访一遍。点击 <code class="language-plaintext highlighter-rouge">StartOptimizeMap</code> 后，Foxglove 的 <code class="language-plaintext highlighter-rouge">/explore/status</code> 面板显示 <code class="language-plaintext highlighter-rouge">map optimize running</code> 表示优化已在进行中；当该面板显示 <code class="language-plaintext highlighter-rouge">map optimize done</code> 时，表示两个阶段全部完成、优化成功，可进入下一步；若显示 <code class="language-plaintext highlighter-rouge">map optimize failed</code>，表示优化未完整执行（例如部分区域无法到达，或中途被 <code class="language-plaintext highlighter-rouge">StopMapping</code> 停止），排除原因后可再次点击 <code class="language-plaintext highlighter-rouge">StartOptimizeMap</code> 重新优化。</li>
-  <li><strong>地图检查</strong>：地图优化完成后，检查地图是否存在偏移或者其他明显错误；如存在错误，需要再次执行<strong>地图优化</strong>；若优化后仍存在错误，需要删除地图重新建图（删除旧地图与重新启动建图的方法见 <a href="#启动solution">启动solution</a>）。</li>
-  <li><strong>保存地图</strong>：在启动终端按 <code class="language-plaintext highlighter-rouge">Ctrl-C</code> 优雅退出，等待程序完成保存并将地图写入 <code class="language-plaintext highlighter-rouge">/userdata/rtabmap/office.db</code>（请勿直接断电或 <code class="language-plaintext highlighter-rouge">kill -9</code> 强杀，否则可能丢失地图数据），之后即可进入 <a href="#74-导航和避障">7.4 导航和避障</a> 使用该地图启动定位导航。</li>
-</ol>
-
-<blockquote>
-  <p><strong>提示</strong></p>
-
-  <ol>
-    <li>优化进行中，<code class="language-plaintext highlighter-rouge">/explore/status</code> 面板会滚动显示走访进度（如 <code class="language-plaintext highlighter-rouge">SEARCHING_KEYFRAMES</code>、<code class="language-plaintext highlighter-rouge">goal_result=…</code>），<code class="language-plaintext highlighter-rouge">/explore/search_status</code> 面板显示第二阶段的全图巡访进度（<code class="language-plaintext highlighter-rouge">PATROL:n/N</code>）；这些都不是终态，完成与否只认 <code class="language-plaintext highlighter-rouge">map optimize done</code> / <code class="language-plaintext highlighter-rouge">map optimize failed</code>。</li>
-    <li>面板只显示最新一条消息，终态可能被后续消息刷新；在日志面板过滤 <code class="language-plaintext highlighter-rouge">map optimize</code> 可回看 <code class="language-plaintext highlighter-rouge">running</code> → <code class="language-plaintext highlighter-rouge">done</code>/<code class="language-plaintext highlighter-rouge">failed</code> 的完整记录。</li>
-  </ol>
-</blockquote>
-
-<h4 id="手动控制建图">手动控制建图</h4>
+<h5 id="手动控制建图">手动控制建图</h5>
 
 <p><strong>方式一：Foxglove「远程操纵」面板</strong></p>
 
@@ -1478,11 +1587,114 @@ bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">-
 ros2 run teleop_twist_keyboard teleop_twist_keyboard 
 </code></pre></div></div>
 
+<h4 id="3-停止建图">3 停止建图</h4>
+
+<p>点击 <code class="language-plaintext highlighter-rouge">Stop</code> 面板停止建图：取消当前导航目标，探索状态回到 <code class="language-plaintext highlighter-rouge">IDLE</code>。</p>
+
+<blockquote>
+  <p><strong>提示</strong></p>
+
+  <p>采用自主探索建图时，本步必须在地图优化前完成——自主探索未停止时点击 <code class="language-plaintext highlighter-rouge">StartOptimizeMap</code> 会被拒绝。采用手动控制建图时没有在跑的探索任务，可跳过本步直接进入 4 优化地图。</p>
+</blockquote>
+
+<h4 id="4-优化地图">4 优化地图</h4>
+
+<p>地图优化在已建图区域内行驶补充收集关键帧，提升地图质量。点击 <code class="language-plaintext highlighter-rouge">StartOptimizeMap</code> 面板启动，优化自动分两个阶段执行——先在已建图区域内走访补拍关键帧，再对全图巡访一遍。</p>
+
+<p>优化进度与结果通过 Foxglove 的 <code class="language-plaintext highlighter-rouge">/explore/status</code> 面板回执判断：显示 <code class="language-plaintext highlighter-rouge">map optimize running</code> 表示优化已在进行中；显示 <code class="language-plaintext highlighter-rouge">map optimize done</code> 表示两个阶段全部完成、优化成功，可进入 5 检查地图；显示 <code class="language-plaintext highlighter-rouge">map optimize failed</code> 表示优化未完整执行（例如部分区域无法到达，或中途被 <code class="language-plaintext highlighter-rouge">Stop</code> 停止），排除原因后可再次点击 <code class="language-plaintext highlighter-rouge">StartOptimizeMap</code> 重新优化。</p>
+
+<blockquote>
+  <p><strong>提示</strong></p>
+
+  <ol>
+    <li>优化进行中，<code class="language-plaintext highlighter-rouge">/explore/status</code> 面板会滚动显示走访进度（如 <code class="language-plaintext highlighter-rouge">SEARCHING_KEYFRAMES</code>、<code class="language-plaintext highlighter-rouge">goal_result=…</code>），<code class="language-plaintext highlighter-rouge">/explore/search_status</code> 面板显示第二阶段的全图巡访进度（<code class="language-plaintext highlighter-rouge">PATROL:n/N</code>）；这些都不是终态，完成与否只认 <code class="language-plaintext highlighter-rouge">map optimize done</code> / <code class="language-plaintext highlighter-rouge">map optimize failed</code>。</li>
+    <li>面板只显示最新一条消息，终态可能被后续消息刷新；在日志面板过滤 <code class="language-plaintext highlighter-rouge">map optimize</code> 可回看 <code class="language-plaintext highlighter-rouge">running</code> → <code class="language-plaintext highlighter-rouge">done</code>/<code class="language-plaintext highlighter-rouge">failed</code> 的完整记录。</li>
+  </ol>
+</blockquote>
+
+<h4 id="5-检查地图">5 检查地图</h4>
+
+<p>地图优化完成后，在 Foxglove 上检查地图是否存在偏移或其他明显错误：</p>
+
+<ul>
+  <li>无明显错误：进入 6 保存地图。</li>
+  <li>存在错误：回到 4 再次优化地图。</li>
+  <li>多次优化后仍存在错误：删除地图重新建图，删除旧地图与重新启动建图的方法见 <a href="#1-启动solution">1 启动solution</a>。</li>
+</ul>
+
+<h4 id="6-保存地图">6 保存地图</h4>
+
+<p>在启动终端按 <code class="language-plaintext highlighter-rouge">Ctrl-C</code> 优雅退出，等待程序完成保存并将地图写入 <code class="language-plaintext highlighter-rouge">/userdata/rtabmap/office.db</code>。</p>
+
+<blockquote>
+  <p><strong>提示</strong></p>
+
+  <p>请勿直接断电或 <code class="language-plaintext highlighter-rouge">kill -9</code> 强杀，否则可能丢失地图数据。</p>
+</blockquote>
+
+<p>地图保存完成后，即可进入 <a href="#74-导航和避障">7.4 导航和避障</a> 使用该地图启动定位导航。</p>
+
 <h3 id="74-导航和避障">7.4 导航和避障</h3>
 
 <p>本章节介绍如何使用已经创建好的地图进行导航和避障。</p>
 
-<h4 id="启动solution-1">启动solution</h4>
+<p>导航按以下 3 步顺序进行，从启动 solution 开始，到向目标点导航结束。建议对照下表逐项核对每一步的完成标志，避免遗漏步骤；各步骤的详细操作见后续小节。</p>
+
+<pre><code class="language-mermaid">flowchart TD
+    s1["1 定位模式启动移动solution"]
+    s2{"2 启动时重定位"}
+    s3["3 导航（Publish pose）"]
+    finish["完成"]
+
+    s1 --&gt; s2
+    s2 -- 成功 --&gt; s3
+    s2 -- "失败：重新触发重定位" --&gt; s2
+    s2 -- "或重启solution" --&gt; s1
+    s3 -- "再次点击目标点可继续导航" --&gt; s3
+    s3 --&gt; finish
+</code></pre>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">步骤</th>
+      <th>功能</th>
+      <th>操作</th>
+      <th>完成标志（核对项）</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center"><a href="#1-启动solution定位模式">1 启动solution（定位模式）</a></td>
+      <td>以定位模式启动移动solution，加载已建好的地图</td>
+      <td>终端运行启动命令（<code class="language-plaintext highlighter-rouge">localization=True</code>；须已有 <a href="#73-vslam建图">7.3 VSLAM建图</a> 保存的 <code class="language-plaintext highlighter-rouge">/userdata/rtabmap/office.db</code>）</td>
+      <td>启动完成；<code class="language-plaintext highlighter-rouge">/tros_diagnostics</code> 面板显示 <code class="language-plaintext highlighter-rouge">slam: LOCALIZATION</code></td>
+    </tr>
+    <tr>
+      <td style="text-align: center"><a href="#2-启动时重定位">2 启动时重定位</a></td>
+      <td>在已有地图中确认机器人位置，使导航可用</td>
+      <td>等待系统自动重定位，无需操作</td>
+      <td><code class="language-plaintext highlighter-rouge">/explore/status</code> 面板显示 <code class="language-plaintext highlighter-rouge">Relocate successfully (largest-component anchored), time cost X seconds</code></td>
+    </tr>
+    <tr>
+      <td style="text-align: center"><a href="#3-导航">3 导航</a></td>
+      <td>向目标点导航并自主避障</td>
+      <td>在 Foxglove 3D 面板工具栏选择「Publish pose」，在地图上点击目标点</td>
+      <td>机器人到达目标点；<code class="language-plaintext highlighter-rouge">/explore/status</code> 面板显示 <code class="language-plaintext highlighter-rouge">goal_result=SUCCEEDED</code></td>
+    </tr>
+  </tbody>
+</table>
+
+<blockquote>
+  <p><strong>提示</strong></p>
+
+  <ol>
+    <li>前置条件：先按 <a href="#73-vslam建图">7.3 VSLAM建图</a> 完成建图并保存 <code class="language-plaintext highlighter-rouge">/userdata/rtabmap/office.db</code>，地图文件不存在时请勿以定位模式启动。</li>
+    <li>重定位失败（<code class="language-plaintext highlighter-rouge">/explore/status</code> 面板显示 <code class="language-plaintext highlighter-rouge">RELOCATING_FAILED</code>）不会自动切回建图模式：将机器人移至已建图且视觉特征明显的区域后重新触发重定位，或重启 solution 回到 1。</li>
+  </ol>
+</blockquote>
+
+<h4 id="1-启动solution定位模式">1 启动solution（定位模式）</h4>
 
 <p>打开RDK X5终端，运行如下命令，包含环境感知，VSLAM，导航，重定位、Foxglove可视化：</p>
 
@@ -1503,7 +1715,7 @@ bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">-
   </ol>
 </blockquote>
 
-<h4 id="启动时重定位">启动时重定位</h4>
+<h4 id="2-启动时重定位">2 启动时重定位</h4>
 
 <p>定位模式下，SLAM启动后，机器人将会自动进入到重定位状态。定位成功后，Foxglove 的 <code class="language-plaintext highlighter-rouge">/explore/status</code> 面板将会显示重定位成功信息（<code class="language-plaintext highlighter-rouge">Relocate successfully (largest-component anchored), time cost X seconds</code>）；<code class="language-plaintext highlighter-rouge">/tros_diagnostics</code> 面板中 <code class="language-plaintext highlighter-rouge">slam:</code> 在定位模式下始终为 <code class="language-plaintext highlighter-rouge">LOCALIZATION</code>（模式判断方法见本节提示第 3 条），不随重定位成败变化：</p>
 
@@ -1513,7 +1725,7 @@ bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">-
   <p>若启动重定位超时失败（在已有地图中未能匹配到回环），系统不会自动切回建图模式，机器人会停留在重定位失败状态（<code class="language-plaintext highlighter-rouge">/explore/status</code> 面板显示 <code class="language-plaintext highlighter-rouge">RELOCATING_FAILED</code>）。请将机器人移动至已建图且视觉特征明显的区域后，调用命令<code class="language-plaintext highlighter-rouge">ros2 service call /slam_helper/start_relocating std_srvs/srv/Empty</code>重新触发重定位，或重启 solution。</p>
 </blockquote>
 
-<h4 id="导航效果">导航效果</h4>
+<h4 id="3-导航">3 导航</h4>
 
 <p>在 Foxglove 的 3D 面板工具栏中选择「Publish pose」工具，在地图上点击目标点位置，机器人即开始导航；导航过程中 3D 面板会实时渲染规划的全局和局部路径、全局和局部代价地图，<code class="language-plaintext highlighter-rouge">/explore/status</code> 面板显示 <code class="language-plaintext highlighter-rouge">goal_started</code> / <code class="language-plaintext highlighter-rouge">goal_result</code> 事件，导航过程和完成后的结果如下：</p>
 
@@ -1529,14 +1741,55 @@ bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">-
 
 <p>本章节介绍在没有移动底盘的情况下，运行VSLAM（VIO和3D建图）示例的方法。</p>
 
-<ul>
-  <li>
-    <p>参考<a href="#31-rdk-x5上安装双目相机">RDK X5上安装双目相机</a>和<a href="#4-软件配置">软件配置</a>章节完成相机的安装和配置。</p>
-  </li>
-  <li>
-    <p>打开RDK X5终端，运行如下命令，包含base_link和base_footprint之间的tf变换，环境感知，VSLAM，Foxglove可视化：</p>
-  </li>
-</ul>
+<p>手持建图按以下 3 步顺序进行，从安装相机并配置软件开始，到手持 RDK X5 移动建图结束。建议对照下表逐项核对每一步的完成标志，避免遗漏步骤；各步骤的详细操作见后续小节。</p>
+
+<pre><code class="language-mermaid">flowchart TD
+    s1["1 前置准备"]
+    s2["2 启动VSLAM（手持模式）"]
+    s3["3 手持移动建图"]
+    finish["完成"]
+
+    s1 --&gt; s2 --&gt; s3 --&gt; finish
+</code></pre>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">步骤</th>
+      <th>功能</th>
+      <th>操作</th>
+      <th>完成标志（核对项）</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center"><a href="#1-前置准备">1 前置准备</a></td>
+      <td>完成相机安装与软件配置</td>
+      <td>参考对应章节安装双目相机、完成软件配置</td>
+      <td>基础配置项已写入 <code class="language-plaintext highlighter-rouge">params.yaml</code>（见 <a href="#71-checklist">7.1 Checklist</a>）</td>
+    </tr>
+    <tr>
+      <td style="text-align: center"><a href="#2-启动vslam手持模式">2 启动VSLAM（手持模式）</a></td>
+      <td>以 3D 建图模式启动 VSLAM，并发布 <code class="language-plaintext highlighter-rouge">base_link</code>→<code class="language-plaintext highlighter-rouge">base_footprint</code> 静态 TF</td>
+      <td>终端运行启动命令</td>
+      <td>启动完成，终端无报错；foxglove bridge 随 solution 自动运行</td>
+    </tr>
+    <tr>
+      <td style="text-align: center"><a href="#3-手持移动建图">3 手持移动建图</a></td>
+      <td>手持 RDK X5 移动，完成定位与 3D 建图</td>
+      <td>手持 RDK X5 缓慢移动（支持 roll / pitch 角度变化）</td>
+      <td>Foxglove 上渲染出定位轨迹与 3D 地图</td>
+    </tr>
+  </tbody>
+</table>
+
+<h4 id="1-前置准备">1 前置准备</h4>
+
+<p>参考<a href="#31-rdk-x5上安装双目相机">RDK X5上安装双目相机</a>和<a href="#4-软件配置">软件配置</a>章节完成相机的安装和配置。</p>
+
+<h4 id="2-启动vslam手持模式">2 启动VSLAM（手持模式）</h4>
+
+<p>打开RDK X5终端，运行如下命令，包含base_link和base_footprint之间的tf变换，环境感知，VSLAM，Foxglove可视化：</p>
 
 <div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">source</span> /opt/tros/humble/local_setup.bash
 <span class="nb">source</span> /userdata/vims/install/local_setup.bash
@@ -1550,9 +1803,9 @@ bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">-
 
 </code></pre></div></div>
 
-<ul>
-  <li>手持RDK X5缓慢移动，支持roll和pitch角度变化，定位和建图效果如下：</li>
-</ul>
+<h4 id="3-手持移动建图">3 手持移动建图</h4>
+
+<p>手持RDK X5缓慢移动，支持roll和pitch角度变化，定位和建图效果如下：</p>
 
 <p><img src="images/handheld_vslam.gif" width="900" /></p>
 
@@ -1560,7 +1813,7 @@ bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">-
 
 <p>本章节介绍机器人对人体目标的自动跟随功能。机器人通过双目相机识别并选取目标人体，自主导航跟随，实现人机交互，不依赖预先建好地图，支持跟随过程中建图。该功能包含目标选择和跟随、目标丢失恢复（belief search）、边缘转向等能力，详细机制和代码实现参考 <a href="https://github.com/D-Robotics/tros_person_following">tros_person_following</a>。</p>
 
-<h4 id="跟随效果">跟随效果</h4>
+<h4 id="1-跟随效果">1 跟随效果</h4>
 
 <p><img src="images/vims_person_tracking.gif" width="900" /></p>
 
@@ -1568,7 +1821,7 @@ bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">-
   <p>完整跟随效果视频：<a href="https://archive.d-robotics.cc/TogetheROS/files/vision_mobile_solution/images/vims_person_tracking.mp4">vims_person_tracking.mp4</a></p>
 </blockquote>
 
-<h4 id="运行示例">运行示例</h4>
+<h4 id="2-运行示例">2 运行示例</h4>
 
 <p>运行人体跟随示例需依次完成三步：启动基础 solution（建图/定位/导航/感知）、启动跟随服务（人体检测/跟踪/跟随控制）、按需启停跟随请求。</p>
 
@@ -1661,7 +1914,7 @@ ros2 launch tros_person_following tros_person_following.launch.py enable_perc_re
   <p>除了使用 Foxglove，也可以使用命令行开启跟随：<code class="language-plaintext highlighter-rouge">ros2 service call /enable_follow std_srvs/srv/SetBool "{data: true}"</code></p>
 </blockquote>
 
-<h4 id="跟随状态机">跟随状态机</h4>
+<h4 id="3-跟随状态机">3 跟随状态机</h4>
 
 <p>跟随控制节点核心是一个三状态有限状态机：</p>
 
@@ -1682,7 +1935,7 @@ ros2 launch tros_person_following tros_person_following.launch.py enable_perc_re
   <p>目标丢失后的恢复流程详见 <a href="https://github.com/D-Robotics/tros_person_following">tros_person_following</a>。</p>
 </blockquote>
 
-<h4 id="蜂鸣器状态提示">蜂鸣器状态提示</h4>
+<h4 id="4-蜂鸣器状态提示">4 蜂鸣器状态提示</h4>
 
 <p>跟随过程中通过蜂鸣器提醒<strong>被跟踪人</strong>当前跟踪状态：仅在 <code class="language-plaintext highlighter-rouge">TRACKING → LOST</code>（目标丢失）时响 1 声，进入 <code class="language-plaintext highlighter-rouge">TRACKING</code>（锁定 / 重锁 / 切换目标）不响，<code class="language-plaintext highlighter-rouge">LOST → IDLE</code>（放弃）静默。被跟踪人听到响声即知”机器人丢失目标了”。</p>
 
@@ -1718,7 +1971,7 @@ ros2 launch tros_person_following tros_person_following.launch.py enable_perc_re
 <div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>ros2 launch tros_person_following tros_person_following.launch.py enable_perc_render:<span class="o">=</span>True buzzer_min_interval_sec:<span class="o">=</span>3.0
 </code></pre></div></div>
 
-<h4 id="数据流">数据流</h4>
+<h4 id="5-数据流">5 数据流</h4>
 
 <p>人体跟随基于”感知 → 深度融合 → 多目标跟踪 → 跟随控制 → Nav2”的链路，复用 <a href="#74-导航和避障">7.4 导航和避障</a> 章节已启动的建图、定位、导航和障碍物感知能力：</p>
 
@@ -1778,7 +2031,7 @@ ros2 launch tros_person_following tros_person_following.launch.py enable_perc_re
 
 <p>与自主探索建图不同：自主探索面向未知区域持续扩展地图，自主巡逻只走访已知地图内的自由点，不扩展地图。</p>
 
-<h4 id="巡逻效果">巡逻效果</h4>
+<h4 id="1-巡逻效果">1 巡逻效果</h4>
 
 <p>机器人自主巡逻过程如下（候选点走访、到访标记与实时避障）：</p>
 
@@ -1788,7 +2041,7 @@ ros2 launch tros_person_following tros_person_following.launch.py enable_perc_re
   <p>完整巡逻效果视频：<a href="https://archive.d-robotics.cc/TogetheROS/files/vision_mobile_solution/images/vims_patrol.mp4">vims_patrol.mp4</a></p>
 </blockquote>
 
-<h4 id="启动solution-2">启动solution</h4>
+<h4 id="2-启动solution">2 启动solution</h4>
 
 <p>在 RDK X5 终端运行如下命令，与<a href="#74-导航和避障">7.4 导航和避障</a>启动命令一致：</p>
 
@@ -1805,7 +2058,7 @@ bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">-
 
 </blockquote>
 
-<h4 id="发起和停止巡逻">发起和停止巡逻</h4>
+<h4 id="3-发起和停止巡逻">3 发起和停止巡逻</h4>
 
 <p>在 Foxglove 中可发起/停止巡逻，观察巡逻候选点、走访过程、进度与结果（Foxglove 连接与 layout 导入方法见 <a href="#48-使用-foxglove-展示">4.8 使用 Foxglove 展示</a>）。</p>
 
@@ -1832,7 +2085,7 @@ bash <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">-
   </ul>
 </blockquote>
 
-<h4 id="参数和配置">参数和配置</h4>
+<h4 id="4-参数和配置">4 参数和配置</h4>
 
 <p>巡逻相关参数（如时间限制、巡逻采样点密度、定点巡逻等）与 service 接口字段的完整说明见 <a href="guides/patrol.html">自主巡逻深度指南</a>。参数修改方式同4.6（编辑 <code class="language-plaintext highlighter-rouge">params.yaml</code> 后重新启动solution）。</p>
 

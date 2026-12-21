@@ -522,7 +522,7 @@ Foxglove 是面向机器人开发者的数据平台，帮助开发者在整个�
 
 > **提示**
 >
-> - 移动solution支持使用rviz和foxglove进行数据可视化，启动时使用`run_rviz`和`run_foxglove`参数进行开关。`params.yaml`中默认`run_rviz=False run_foxglove=True`，即默认使用Foxglove并自动启动foxglove bridge。
+> - 移动solution支持使用rviz和foxglove进行数据可视化，启动时使用`run_rviz`和`run_foxglove`参数进行开关。`params.yaml`中默认`run_rviz=False run_foxglove=True`，即**默认使用Foxglove**并自动启动foxglove bridge。
 > - 例如启动时`run_rviz=False run_foxglove=True`表示使用foxglove进行数据可视化，将会自动启动 foxglove bridge 。`run_rviz=True run_foxglove=False`表示使用rviz进行数据可视化（本手册各示例命令均按 Foxglove 方式显式指定）。
 > - 单独调试rviz显示配置的方法，参考FAQ「只启动rviz」章节。
 
@@ -793,7 +793,29 @@ Foxglove上，在话题列表勾选`/object_point_cloud`打开障碍物点云的
 ### 7.2 双目视觉里程计（VIO）
 本章节介绍如何启动双目视觉里程计，并可视化机器人的移动轨迹。
 
-#### 启动VIO
+VIO 示例按以下 3 步顺序进行，从启动 VIO 开始，到遥控机器人验证轨迹结束。建议对照下表逐项核对每一步的完成标志，避免遗漏步骤；各步骤的详细操作见后续小节。
+
+```mermaid
+flowchart TD
+    s1["1 启动VIO"]
+    s2["2 配置Foxglove"]
+    s3["3 远程操纵测试"]
+    finish["完成"]
+
+    s1 --> s2 --> s3 --> finish
+```
+
+| 步骤 | 功能 | 操作 | 完成标志（核对项） |
+| :---: | --- | --- | --- |
+| [1 启动VIO](#1-启动vio) | 启动双目深度估计与 VIO，输出里程计与轨迹话题 | 终端运行启动命令（不含 SLAM、导航、探索） | 终端无报错；foxglove bridge 随 solution 自动运行 |
+| [2 配置Foxglove](#2-配置foxglove) | 连接 Foxglove 并显示 VIO 轨迹 | 连接 RDK X5 并导入 layout；勾选 `/drobotics_vio/pathimu`；参考系设为 `base_link` | bridge 终端输出 `publishing connection graph`；3D 面板参考系为 `base_link` |
+| [3 远程操纵测试](#3-远程操纵测试) | 遥控机器人移动，验证 VIO 轨迹渲染 | 用「远程操纵」面板方向键控制机器人移动 | Foxglove 上渲染出机器人移动轨迹（`/drobotics_vio/pathimu`） |
+
+> **提示**
+>
+> 第 2 步勾选 `/drobotics_vio/pathimu` 是第 3 步看到轨迹的前提：默认布局不显示轨迹，未勾选不会渲染。
+
+#### 1 启动VIO
 
 打开RDK X5终端，运行如下命令，包含双目深度估计，VIO，Foxglove可视化：
 
@@ -806,14 +828,14 @@ run_perc=False run_slam=False run_nav=False run_explore=False run_mask_depth=Fal
 bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 ```
 
-#### 配置Foxglove
+#### 2 配置Foxglove
 启动后foxglove bridge会随solution自动运行，无需手动启动。
 
 1. PC端打开 Foxglove Studio 连接 RDK X5，并导入套件自带的 layout 配置文件，方法见 [4.8 使用 Foxglove 展示](#48-使用-foxglove-展示) 章节。
 2. 在3D面板左侧**话题**列表中勾选`/drobotics_vio/pathimu`，显示VIO轨迹。
 3. 将3D面板**参考系**的 `Fixed frame` 和 `Display frame` 设置为 `base_link` 。
 
-#### 远程操纵面板
+#### 3 远程操纵测试
 导入套件layout后，Foxglove中已包含「远程操纵」面板，无需额外配置。使用该面板遥控机器人移动：点击方向键控制机器人前进、后退、左转、右转，松开后停止。
 
 面板以 10 Hz 向 `/cmd_vel` 话题发布 `geometry_msgs/Twist` 速度指令，各方向对应的速度为：
@@ -827,7 +849,7 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 
 **测试**
 
-使用「远程操纵」面板遥控机器人移动，Foxglove上将会渲染机器人移动轨迹：
+使用「远程操纵」面板遥控机器人移动，Foxglove 上将会渲染机器人移动轨迹（即「配置Foxglove」第 2 步勾选的 `/drobotics_vio/pathimu` VIO 轨迹；默认布局不显示轨迹，未勾选则不会渲染）：
 
 <img src="images/vio.gif" width="900">
 
@@ -835,7 +857,42 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 
 本章节介绍如何使用VSLAM生成用于导航的2D地图。
 
-#### 启动solution
+建图按以下 6 步顺序进行，从启动 solution 开始，到退出 solution 保存地图结束。建议对照下表逐项核对每一步的完成标志，避免遗漏步骤；各步骤的详细操作见后续小节。
+
+```mermaid
+flowchart TD
+    s1["1 建图模式启动移动solution"]
+    s2["2 建图（自主建图 / 手动控制）"]
+    s3["3 停止建图（Stop）"]
+    s4["4 优化地图（StartOptimizeMap）"]
+    v4{"4 优化结果"}
+    s5{"5 检查地图"}
+    s6["6 保存地图（Ctrl-C 退出）"]
+    finish["完成"]
+
+    s1 --> s2 --> s3 --> s4 --> v4
+    v4 -- "failed：重新优化" --> s4
+    v4 -- done --> s5
+    s5 -- "有错误：再次优化" --> s4
+    s5 -- "仍有错误：删库重建" --> s1
+    s5 -- "无错误" --> s6 --> finish
+```
+
+| 步骤 | 功能 | 操作 | 完成标志（核对项） |
+| :---: | --- | --- | --- |
+| [1 启动solution](#1-启动solution) | 以建图模式启动移动solution | 终端运行启动命令（`localization=False` 建图模式；重建地图时先删除旧地图） | Foxglove 渲染出地图；`/explore/status` 面板 `data` 为 `IDLE`；`/tros_diagnostics` 面板显示 `slam: MAPPING` |
+| [2 建图](#2-建图) | 行走采集环境数据，构建覆盖所需区域的地图 | 点击 `StartMapping` 自主探索，或用「远程操纵」面板 / 键盘手动控制建图 | 地图逐步扩展，覆盖需要导航的区域 |
+| [3 停止建图](#3-停止建图) | 结束建图任务，使地图优化可以启动 | 点击 `Stop` | `/explore/status` 面板 `data` 回到 `IDLE` |
+| [4 优化地图](#4-优化地图) | 补拍关键帧并巡访全图，提升地图质量 | 点击 `StartOptimizeMap`（自动分两阶段：先在已建图区域内走访补拍关键帧，再对全图巡访） | 日志面板显示 `map optimize done`（`running` 表示进行中，`failed` 需排除原因后重试） |
+| [5 检查地图](#5-检查地图) | 确认地图无明显错误，决定保存还是再优化 / 重建 | 在 Foxglove 上检查地图是否有偏移或明显错误 | 无明显错误；有错误则再次执行 4，多次优化后仍有错误则删除旧地图回到 1 |
+| [6 保存地图](#6-保存地图) | 退出移动solution，把地图写入本地供定位导航使用 | 在启动终端按 `Ctrl-C`，等待程序退出 | 终端退出，地图已写入 `/userdata/rtabmap/office.db` |
+
+> **提示**
+>
+> 1. 3 必须在 4 之前完成：自主探索未停止时点击 `StartOptimizeMap` 会被拒绝，需先点击 `Stop`；采用手动控制建图时可不点 `Stop` 直接进入 4。
+> 2. 6 必须用 `Ctrl-C` 优雅退出，请勿直接断电或 `kill -9` 强杀，否则可能丢失地图数据。
+
+#### 1 启动solution
 
 打开RDK X5终端，运行如下命令，包含环境感知，VSLAM，导航，自主探索建图，Foxglove可视化：
 
@@ -862,7 +919,7 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 | :--- | :--- |
 | `StartMapping` | 启动自主探索建图：机器人开始驶向地图边界（前沿） |
 | `StartOptimizeMap` | 启动地图优化：在已建图区域内行驶补充收集关键帧，提升地图质量 |
-| `StopMapping` | 停止自主探索建图：取消当前导航目标，状态回到 `IDLE` |
+| `Stop` | 停止当前任务（探索建图 / 地图优化）：取消当前导航目标，状态回到 `IDLE` |
 | `Pause` | 暂停探索：当前探索目标位置加入灰名单 |
 | `Resume` | 继续探索：选择一个新的目标位置继续探索 |
 | `/explore/status` | 显示探索状态与事件：`IDLE`（待启动）/ `EXPLORING`（探索中）/ `PAUSED`（暂停），以及每个导航目标的开始/结果事件 |
@@ -879,7 +936,11 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 > 5. 建图过程中，Foxglove上`tros_diagnostics`面板会显示当前地图面积（map known area）并实时刷新。
 > 6. 默认关闭3D建图，启动建图时使用参数打开：`rtabmap_Grid_3D="'true'"`。开启3D建图将会导致回环检测速度显著变慢，请根据实际需求选择是否开启3D建图。
 
-#### 自主探索建图
+#### 2 建图
+
+建图有两种方式，可单独使用，也可交替使用：
+
+##### 自主探索建图
 
 通过`StartMapping`面板启动自主探索建图后， Foxglove 端的渲染：
 
@@ -889,22 +950,7 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 >
 > 自主探索建图过程中，选择Pause（暂停）按键将会暂停探索，并将本次探索目标位置加入灰名单，选择Resume（继续）按键将会选择一个新的目标位置进行探索。如果需要跳过当前探索目标，可以使用Pause（暂停）功能。
 
-#### 停止建图与地图优化
-
-自主探索建图完成后或者需要停止建图时，按以下标准流程收尾：
-
-1. **停止建图**：点击 `StopMapping` 面板，取消当前导航目标，探索状态回到 `IDLE`。
-2. **地图优化**：点击 `StartOptimizeMap` 面板启动地图优化，在已建图区域内行驶补充收集关键帧，提升地图质量。
-3. **确认优化完成**：地图优化自动分两个阶段执行——先在已建图区域内走访补拍关键帧，再对全图巡访一遍。点击 `StartOptimizeMap` 后，Foxglove 的 `/explore/status` 面板显示 `map optimize running` 表示优化已在进行中；当该面板显示 `map optimize done` 时，表示两个阶段全部完成、优化成功，可进入下一步；若显示 `map optimize failed`，表示优化未完整执行（例如部分区域无法到达，或中途被 `StopMapping` 停止），排除原因后可再次点击 `StartOptimizeMap` 重新优化。
-4. **地图检查**：地图优化完成后，检查地图是否存在偏移或者其他明显错误；如存在错误，需要再次执行**地图优化**；若优化后仍存在错误，需要删除地图重新建图（删除旧地图与重新启动建图的方法见 [启动solution](#启动solution)）。
-5. **保存地图**：在启动终端按 `Ctrl-C` 优雅退出，等待程序完成保存并将地图写入 `/userdata/rtabmap/office.db`（请勿直接断电或 `kill -9` 强杀，否则可能丢失地图数据），之后即可进入 [7.4 导航和避障](#74-导航和避障) 使用该地图启动定位导航。
-
-> **提示**
->
-> 1. 优化进行中，`/explore/status` 面板会滚动显示走访进度（如 `SEARCHING_KEYFRAMES`、`goal_result=…`），`/explore/search_status` 面板显示第二阶段的全图巡访进度（`PATROL:n/N`）；这些都不是终态，完成与否只认 `map optimize done` / `map optimize failed`。
-> 2. 面板只显示最新一条消息，终态可能被后续消息刷新；在日志面板过滤 `map optimize` 可回看 `running` → `done`/`failed` 的完整记录。
-
-#### 手动控制建图
+##### 手动控制建图
 
 **方式一：Foxglove「远程操纵」面板**
 
@@ -928,11 +974,76 @@ source /opt/tros/humble/local_setup.bash
 ros2 run teleop_twist_keyboard teleop_twist_keyboard 
 ```
 
+#### 3 停止建图
+
+点击 `Stop` 面板停止建图：取消当前导航目标，探索状态回到 `IDLE`。
+
+> **提示**
+>
+> 采用自主探索建图时，本步必须在地图优化前完成——自主探索未停止时点击 `StartOptimizeMap` 会被拒绝。采用手动控制建图时没有在跑的探索任务，可跳过本步直接进入 4 优化地图。
+
+#### 4 优化地图
+
+地图优化在已建图区域内行驶补充收集关键帧，提升地图质量。点击 `StartOptimizeMap` 面板启动，优化自动分两个阶段执行——先在已建图区域内走访补拍关键帧，再对全图巡访一遍。
+
+优化进度与结果通过 Foxglove 的 `/explore/status` 面板回执判断：显示 `map optimize running` 表示优化已在进行中；显示 `map optimize done` 表示两个阶段全部完成、优化成功，可进入 5 检查地图；显示 `map optimize failed` 表示优化未完整执行（例如部分区域无法到达，或中途被 `Stop` 停止），排除原因后可再次点击 `StartOptimizeMap` 重新优化。
+
+> **提示**
+>
+> 1. 优化进行中，`/explore/status` 面板会滚动显示走访进度（如 `SEARCHING_KEYFRAMES`、`goal_result=…`），`/explore/search_status` 面板显示第二阶段的全图巡访进度（`PATROL:n/N`）；这些都不是终态，完成与否只认 `map optimize done` / `map optimize failed`。
+> 2. 面板只显示最新一条消息，终态可能被后续消息刷新；在日志面板过滤 `map optimize` 可回看 `running` → `done`/`failed` 的完整记录。
+
+#### 5 检查地图
+
+地图优化完成后，在 Foxglove 上检查地图是否存在偏移或其他明显错误：
+
+- 无明显错误：进入 6 保存地图。
+- 存在错误：回到 4 再次优化地图。
+- 多次优化后仍存在错误：删除地图重新建图，删除旧地图与重新启动建图的方法见 [1 启动solution](#1-启动solution)。
+
+#### 6 保存地图
+
+在启动终端按 `Ctrl-C` 优雅退出，等待程序完成保存并将地图写入 `/userdata/rtabmap/office.db`。
+
+> **提示**
+>
+> 请勿直接断电或 `kill -9` 强杀，否则可能丢失地图数据。
+
+地图保存完成后，即可进入 [7.4 导航和避障](#74-导航和避障) 使用该地图启动定位导航。
+
 ### 7.4 导航和避障
 
 本章节介绍如何使用已经创建好的地图进行导航和避障。
 
-#### 启动solution
+导航按以下 3 步顺序进行，从启动 solution 开始，到向目标点导航结束。建议对照下表逐项核对每一步的完成标志，避免遗漏步骤；各步骤的详细操作见后续小节。
+
+```mermaid
+flowchart TD
+    s1["1 定位模式启动移动solution"]
+    s2{"2 启动时重定位"}
+    s3["3 导航（Publish pose）"]
+    finish["完成"]
+
+    s1 --> s2
+    s2 -- 成功 --> s3
+    s2 -- "失败：重新触发重定位" --> s2
+    s2 -- "或重启solution" --> s1
+    s3 -- "再次点击目标点可继续导航" --> s3
+    s3 --> finish
+```
+
+| 步骤 | 功能 | 操作 | 完成标志（核对项） |
+| :---: | --- | --- | --- |
+| [1 启动solution（定位模式）](#1-启动solution定位模式) | 以定位模式启动移动solution，加载已建好的地图 | 终端运行启动命令（`localization=True`；须已有 [7.3 VSLAM建图](#73-vslam建图) 保存的 `/userdata/rtabmap/office.db`） | 启动完成；`/tros_diagnostics` 面板显示 `slam: LOCALIZATION` |
+| [2 启动时重定位](#2-启动时重定位) | 在已有地图中确认机器人位置，使导航可用 | 等待系统自动重定位，无需操作 | `/explore/status` 面板显示 `Relocate successfully (largest-component anchored), time cost X seconds` |
+| [3 导航](#3-导航) | 向目标点导航并自主避障 | 在 Foxglove 3D 面板工具栏选择「Publish pose」，在地图上点击目标点 | 机器人到达目标点；`/explore/status` 面板显示 `goal_result=SUCCEEDED` |
+
+> **提示**
+>
+> 1. 前置条件：先按 [7.3 VSLAM建图](#73-vslam建图) 完成建图并保存 `/userdata/rtabmap/office.db`，地图文件不存在时请勿以定位模式启动。
+> 2. 重定位失败（`/explore/status` 面板显示 `RELOCATING_FAILED`）不会自动切回建图模式：将机器人移至已建图且视觉特征明显的区域后重新触发重定位，或重启 solution 回到 1。
+
+#### 1 启动solution（定位模式）
 
 打开RDK X5终端，运行如下命令，包含环境感知，VSLAM，导航，重定位、Foxglove可视化：
 
@@ -950,7 +1061,7 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 > 2. 定位模式下运行期间固定保持定位模式，即使移动到未建图区域，也不会自动切回建图模式。如需开启自动模式切换，详见 [SLAM 模式与子图管理深度指南](guides/slam_modes.html)。
 > 3. 启动后确认当前处于定位模式的方法（`/tros_diagnostics` 面板 `slam: LOCALIZATION`，或 `ros2 param get /rtabmap Mem/IncrementalMemory` 返回 `false`）见 [7.3 VSLAM建图](#73-vslam建图) 提示第 2 条。
 
-#### 启动时重定位
+#### 2 启动时重定位
 
 定位模式下，SLAM启动后，机器人将会自动进入到重定位状态。定位成功后，Foxglove 的 `/explore/status` 面板将会显示重定位成功信息（`Relocate successfully (largest-component anchored), time cost X seconds`）；`/tros_diagnostics` 面板中 `slam:` 在定位模式下始终为 `LOCALIZATION`（模式判断方法见本节提示第 3 条），不随重定位成败变化：
 
@@ -958,7 +1069,7 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 >
 > 若启动重定位超时失败（在已有地图中未能匹配到回环），系统不会自动切回建图模式，机器人会停留在重定位失败状态（`/explore/status` 面板显示 `RELOCATING_FAILED`）。请将机器人移动至已建图且视觉特征明显的区域后，调用命令`ros2 service call /slam_helper/start_relocating std_srvs/srv/Empty`重新触发重定位，或重启 solution。
 
-#### 导航效果
+#### 3 导航
 
 在 Foxglove 的 3D 面板工具栏中选择「Publish pose」工具，在地图上点击目标点位置，机器人即开始导航；导航过程中 3D 面板会实时渲染规划的全局和局部路径、全局和局部代价地图，`/explore/status` 面板显示 `goal_started` / `goal_result` 事件，导航过程和完成后的结果如下：
 
@@ -972,9 +1083,31 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 
 本章节介绍在没有移动底盘的情况下，运行VSLAM（VIO和3D建图）示例的方法。
 
-- 参考[RDK X5上安装双目相机](#31-rdk-x5上安装双目相机)和[软件配置](#4-软件配置)章节完成相机的安装和配置。
+手持建图按以下 3 步顺序进行，从安装相机并配置软件开始，到手持 RDK X5 移动建图结束。建议对照下表逐项核对每一步的完成标志，避免遗漏步骤；各步骤的详细操作见后续小节。
 
-- 打开RDK X5终端，运行如下命令，包含base_link和base_footprint之间的tf变换，环境感知，VSLAM，Foxglove可视化：
+```mermaid
+flowchart TD
+    s1["1 前置准备"]
+    s2["2 启动VSLAM（手持模式）"]
+    s3["3 手持移动建图"]
+    finish["完成"]
+
+    s1 --> s2 --> s3 --> finish
+```
+
+| 步骤 | 功能 | 操作 | 完成标志（核对项） |
+| :---: | --- | --- | --- |
+| [1 前置准备](#1-前置准备) | 完成相机安装与软件配置 | 参考对应章节安装双目相机、完成软件配置 | 基础配置项已写入 `params.yaml`（见 [7.1 Checklist](#71-checklist)） |
+| [2 启动VSLAM（手持模式）](#2-启动vslam手持模式) | 以 3D 建图模式启动 VSLAM，并发布 `base_link`→`base_footprint` 静态 TF | 终端运行启动命令 | 启动完成，终端无报错；foxglove bridge 随 solution 自动运行 |
+| [3 手持移动建图](#3-手持移动建图) | 手持 RDK X5 移动，完成定位与 3D 建图 | 手持 RDK X5 缓慢移动（支持 roll / pitch 角度变化） | Foxglove 上渲染出定位轨迹与 3D 地图 |
+
+#### 1 前置准备
+
+参考[RDK X5上安装双目相机](#31-rdk-x5上安装双目相机)和[软件配置](#4-软件配置)章节完成相机的安装和配置。
+
+#### 2 启动VSLAM（手持模式）
+
+打开RDK X5终端，运行如下命令，包含base_link和base_footprint之间的tf变换，环境感知，VSLAM，Foxglove可视化：
 
 ```bash
 source /opt/tros/humble/local_setup.bash
@@ -989,7 +1122,9 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 
 ```
 
-- 手持RDK X5缓慢移动，支持roll和pitch角度变化，定位和建图效果如下：
+#### 3 手持移动建图
+
+手持RDK X5缓慢移动，支持roll和pitch角度变化，定位和建图效果如下：
 
 <img src="images/handheld_vslam.gif" width="900">
 
@@ -997,13 +1132,13 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 
 本章节介绍机器人对人体目标的自动跟随功能。机器人通过双目相机识别并选取目标人体，自主导航跟随，实现人机交互，不依赖预先建好地图，支持跟随过程中建图。该功能包含目标选择和跟随、目标丢失恢复（belief search）、边缘转向等能力，详细机制和代码实现参考 [tros_person_following](https://github.com/D-Robotics/tros_person_following)。
 
-#### 跟随效果
+#### 1 跟随效果
 
 <img src="images/vims_person_tracking.gif" width="900">
 
 > 完整跟随效果视频：[vims_person_tracking.mp4](https://archive.d-robotics.cc/TogetheROS/files/vision_mobile_solution/images/vims_person_tracking.mp4)
 
-#### 运行示例
+#### 2 运行示例
 
 运行人体跟随示例需依次完成三步：启动基础 solution（建图/定位/导航/感知）、启动跟随服务（人体检测/跟踪/跟随控制）、按需启停跟随请求。
 
@@ -1076,7 +1211,7 @@ ros2 launch tros_person_following tros_person_following.launch.py enable_perc_re
 >
 > 除了使用 Foxglove，也可以使用命令行开启跟随：`ros2 service call /enable_follow std_srvs/srv/SetBool "{data: true}"`
 
-#### 跟随状态机
+#### 3 跟随状态机
 
 跟随控制节点核心是一个三状态有限状态机：
 
@@ -1094,7 +1229,7 @@ flowchart LR
 
 > 目标丢失后的恢复流程详见 [tros_person_following](https://github.com/D-Robotics/tros_person_following)。
 
-#### 蜂鸣器状态提示
+#### 4 蜂鸣器状态提示
 
 跟随过程中通过蜂鸣器提醒**被跟踪人**当前跟踪状态：仅在 `TRACKING → LOST`（目标丢失）时响 1 声，进入 `TRACKING`（锁定 / 重锁 / 切换目标）不响，`LOST → IDLE`（放弃）静默。被跟踪人听到响声即知"机器人丢失目标了"。
 
@@ -1114,7 +1249,7 @@ flowchart LR
 ros2 launch tros_person_following tros_person_following.launch.py enable_perc_render:=True buzzer_min_interval_sec:=3.0
 ```
 
-#### 数据流
+#### 5 数据流
 
 人体跟随基于"感知 → 深度融合 → 多目标跟踪 → 跟随控制 → Nav2"的链路，复用 [7.4 导航和避障](#74-导航和避障) 章节已启动的建图、定位、导航和障碍物感知能力：
 
@@ -1152,7 +1287,7 @@ flowchart LR
 
 与自主探索建图不同：自主探索面向未知区域持续扩展地图，自主巡逻只走访已知地图内的自由点，不扩展地图。
 
-#### 巡逻效果
+#### 1 巡逻效果
 
 机器人自主巡逻过程如下（候选点走访、到访标记与实时避障）：
 
@@ -1160,7 +1295,7 @@ flowchart LR
 
 > 完整巡逻效果视频：[vims_patrol.mp4](https://archive.d-robotics.cc/TogetheROS/files/vision_mobile_solution/images/vims_patrol.mp4)
 
-#### 启动solution
+#### 2 启动solution
 
 在 RDK X5 终端运行如下命令，与[7.4 导航和避障](#74-导航和避障)启动命令一致：
 
@@ -1176,7 +1311,7 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 巡逻依赖已有地图：需先按[7.3 VSLAM建图](#73-vslam建图)完成建图，且地图面积需大于参数 `patrol_map_area_thr`（默认20.0 m²）。面积过小或无自由点可访时，发起巡逻会立即结束并发布终态 `EXHAUSTED`，终态中的 `empty_reason` 会标明空池阶段原因。
 >
 
-#### 发起和停止巡逻
+#### 3 发起和停止巡逻
 
 在 Foxglove 中可发起/停止巡逻，观察巡逻候选点、走访过程、进度与结果（Foxglove 连接与 layout 导入方法见 [4.8 使用 Foxglove 展示](#48-使用-foxglove-展示)）。
 
@@ -1197,7 +1332,7 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 > - 需要立即停止时，使用 `StopPatrol`：取消当前导航目标并原地停车，不要只依赖时间限制。
 > - Foxglove中左侧区域地图上会展示走访过程中的marker特写（绿色方块=已到访、红色方块=到访失败、橙色方块=临时取消走访、黄色球形=候选池/待走访）。
 
-#### 参数和配置
+#### 4 参数和配置
 
 巡逻相关参数（如时间限制、巡逻采样点密度、定点巡逻等）与 service 接口字段的完整说明见 [自主巡逻深度指南](guides/patrol.html)。参数修改方式同4.6（编辑 `params.yaml` 后重新启动solution）。
 
