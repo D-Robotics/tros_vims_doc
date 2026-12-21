@@ -2169,17 +2169,19 @@ vi <span class="sb">`</span>ros2 pkg prefix tros_vision_nav <span class="nt">--s
 
 <h2 id="9-版本发布记录">9. 版本发布记录</h2>
 
-<h3 id="版本号007-2026-10-30">版本号：0.0.7 (2026-10-30)</h3>
+<h3 id="版本号007-2026-12-18">版本号：0.0.7 (2026-12-18)</h3>
 
-<p>本版本主要围绕<strong>VIO 弱纹理定位更稳、新增自主巡逻、rtabmap 长时建图更流畅、新增离线录制/回放工具链</strong>：</p>
+<p>本版本主要围绕<strong>VIO 弱纹理定位更稳、新增自主巡逻、建图更流畅可靠、运行策略更可预期、地图优化更完整、新增离线录制/回放工具链</strong>：</p>
 
 <ul>
   <li><strong>定位更稳</strong>：VIO 在弱纹理场景下纯旋转的定位精度和稳定性增强，启动纹理不足时自动旋转补搜。</li>
   <li><strong>新增自主巡逻</strong>：新增 patrol 模式，基于已有地图走访自由点，支持全图单遍（默认）、区域定点（指定圆心）与循环巡逻（按遍数或不限次），可巡完返回起点。</li>
-  <li><strong>建图更流畅</strong>：长时间建大地图不再出现周期性卡顿（词典重建转后台执行），建图全程连续流畅；回到较久未去的区域也能正常完成定位确认，长时运行更稳定。</li>
+  <li><strong>建图更流畅可靠</strong>：长时间建大地图不再出现周期性卡顿（词典重建转后台执行），建图全程连续流畅；跨子图回环双重确认、图坏边自动修复，误回环不再错并子图，重回久未到过的区域定位确认正常，长图更一致、长时运行更稳。</li>
+  <li><strong>运行策略更可预期</strong>：默认改为「先建图后定位」，运行中不再自动切换建图 / 定位模式、不再自动新建子图；需要自动管理时可经参数打开。</li>
+  <li><strong>地图优化更完整</strong>：地图优化分两阶段执行（区域内补拍关键帧 → 全图巡访），<code class="language-plaintext highlighter-rouge">/explore/status</code> 明确回执 <code class="language-plaintext highlighter-rouge">map optimize done</code> / <code class="language-plaintext highlighter-rouge">failed</code>，完成与否一眼可判。</li>
   <li><strong>新增离线工具链</strong>：新增 <code class="language-plaintext highlighter-rouge">ViMS_offline</code> 录制/回放工具，bag 回放可重建图并自动导出 2D 栅格图。</li>
-  <li><strong>调试更好用</strong>：默认可视化切换为 Foxglove，布局新增巡检控制与搜索状态面板。</li>
-  <li><strong>稳定性修复</strong>：修复建图→定位切换一致性、跨子图探索冻结/模式振荡、跟人死区活锁等。</li>
+  <li><strong>调试更好用</strong>：默认可视化切换为 Foxglove，布局新增巡检控制与搜索状态面板，帧显示不再滞后；新增跨子图无回环距离统计。</li>
+  <li><strong>稳定性修复</strong>：修复到点前停滞与到点原地摇摆（未知区域旁行驶更平滑）、建图→定位切换一致性、跨子图探索冻结/模式振荡、跟人死区活锁、<code class="language-plaintext highlighter-rouge">nav2_container</code> 停栈崩溃等。</li>
 </ul>
 
 <h3 id="版本号006-2026-09-30">版本号：0.0.6 (2026-09-30)</h3>
