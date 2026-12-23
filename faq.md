@@ -177,6 +177,10 @@ ros2 launch tros_stat_monitor tros_stat_monitor.py
 | obstacle cells | 地图中障碍物区域的栅格数 |
 | known area | 地图中free和obstacle区域的总面积 |
 
+### 4.4 续建地图
+
+在已有地图的基础上对场景中新增区域继续建图时，不删除地图文件，以建图模式（启动命令带localization=False）重新启动solution，建图、停止、保存等步骤与首次建图相同。续建直接写入原地图文件/userdata/rtabmap/office.db，启动前请先备份。详细步骤见使用手册 [7.3 VSLAM建图 - 7 续建地图](index.html#7-续建地图)。
+
 ## 5. 导航
 ### 5.1 导航成功
 在RVIZ的Navigation 2 Panel上，Feedback的状态显示reached，表示导航任务成功完成：
