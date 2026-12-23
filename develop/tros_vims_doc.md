@@ -857,17 +857,18 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 
 本章节介绍如何使用VSLAM生成用于导航的2D地图。
 
-建图按以下 6 步顺序进行，从启动 solution 开始，到退出 solution 保存地图结束。建议对照下表逐项核对每一步的完成标志，避免遗漏步骤；各步骤的详细操作见后续小节。
+建图按以下 7 步顺序进行，从启动 solution 开始，到退出 solution 保存地图结束；其中 7 为可选步骤，仅在已有地图需要补充新增区域时执行。建议对照下表逐项核对每一步的完成标志，避免遗漏步骤；各步骤的详细操作见后续小节。
 
 ```mermaid
 flowchart TD
     s1["1 建图模式启动移动solution"]
-    s2["2 建图（自主建图 / 手动控制）"]
+    s2["2 启动建图（自主建图 / 手动控制）"]
     s3["3 停止建图（Stop）"]
     s4["4 优化地图（StartOptimizeMap）"]
     v4{"4 优化结果"}
     s5{"5 检查地图"}
     s6["6 保存地图（Ctrl-C 退出）"]
+    s7["7 续建地图（可选）"]
     finish["完成"]
 
     s1 --> s2 --> s3 --> s4 --> v4
@@ -875,17 +876,21 @@ flowchart TD
     v4 -- done --> s5
     s5 -- "有错误：再次优化" --> s4
     s5 -- "仍有错误：删库重建" --> s1
-    s5 -- "无错误" --> s6 --> finish
+    s5 -- "无错误" --> s6
+    s6 -- "需补充新增区域" --> s7
+    s6 -- "无需续建" --> finish
+    s7 --> finish
 ```
 
 | 步骤 | 功能 | 操作 | 完成标志（核对项） |
 | :---: | --- | --- | --- |
 | [1 启动solution](#1-启动solution) | 以建图模式启动移动solution | 终端运行启动命令（`localization=False` 建图模式；重建地图时先删除旧地图） | Foxglove 渲染出地图；`/explore/status` 面板 `data` 为 `IDLE`；`/tros_diagnostics` 面板显示 `slam: MAPPING` |
-| [2 建图](#2-建图) | 行走采集环境数据，构建覆盖所需区域的地图 | 点击 `StartMapping` 自主探索，或用「远程操纵」面板 / 键盘手动控制建图 | 地图逐步扩展，覆盖需要导航的区域 |
+| [2 启动建图](#2-启动建图) | 行走采集环境数据，构建覆盖所需区域的地图 | 点击 `StartMapping` 自主探索，或用「远程操纵」面板 / 键盘手动控制建图 | 地图逐步扩展，覆盖需要导航的区域 |
 | [3 停止建图](#3-停止建图) | 结束建图任务，使地图优化可以启动 | 点击 `Stop` | `/explore/status` 面板 `data` 回到 `IDLE` |
 | [4 优化地图](#4-优化地图) | 补拍关键帧并巡访全图，提升地图质量 | 点击 `StartOptimizeMap`（自动分两阶段：先在已建图区域内走访补拍关键帧，再对全图巡访） | 日志面板显示 `map optimize done`（`running` 表示进行中，`failed` 需排除原因后重试） |
 | [5 检查地图](#5-检查地图) | 确认地图无明显错误，决定保存还是再优化 / 重建 | 在 Foxglove 上检查地图是否有偏移或明显错误 | 无明显错误；有错误则再次执行 4，多次优化后仍有错误则删除旧地图回到 1 |
 | [6 保存地图](#6-保存地图) | 退出移动solution，把地图写入本地供定位导航使用 | 在启动终端按 `Ctrl-C`，等待程序退出 | 终端退出，地图已写入 `/userdata/rtabmap/office.db` |
+| [7 续建地图](#7-续建地图) | 在已有地图的基础上，对场景中新增区域继续建图 | 备份地图后保留旧地图、以建图模式重新启动，并按 2 ～ 6 重新建图到保存 | 新增区域建出并与旧地图拼接（子图连通数 `connected N/N`）；地图写回 `/userdata/rtabmap/office.db` |
 
 > **提示**
 >
@@ -936,7 +941,7 @@ bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
 > 5. 建图过程中，Foxglove上`tros_diagnostics`面板会显示当前地图面积（map known area）并实时刷新。
 > 6. 默认关闭3D建图，启动建图时使用参数打开：`rtabmap_Grid_3D="'true'"`。开启3D建图将会导致回环检测速度显著变慢，请根据实际需求选择是否开启3D建图。
 
-#### 2 建图
+#### 2 启动建图
 
 建图有两种方式，可单独使用，也可交替使用：
 
@@ -1009,7 +1014,53 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard
 >
 > 请勿直接断电或 `kill -9` 强杀，否则可能丢失地图数据。
 
-地图保存完成后，即可进入 [7.4 导航和避障](#74-导航和避障) 使用该地图启动定位导航。
+地图保存完成后，即可进入 [7.4 导航和避障](#74-导航和避障) 使用该地图启动定位导航；如需在已有地图上补充新增区域，见 [7 续建地图](#7-续建地图)。
+
+#### 7 续建地图
+
+本步为可选步骤，介绍在已有地图的基础上，对场景中新增区域（例如新开放的房间）继续建图的方法。续建不删除 [6 保存地图](#6-保存地图) 保存的地图 `/userdata/rtabmap/office.db`：启动时加载已有地图，新增区域建到同一张地图上。
+
+续建与首次建图的区别只在启动环节，其余步骤相同：
+
+| 步骤 | 功能 | 操作 | 完成标志（核对项） |
+| :---: | --- | --- | --- |
+| [备份地图](#备份地图) | 保留续建前的地图，续建结果不理想时可恢复 | 执行备份命令 | `/userdata/rtabmap/` 下生成 `office.db.bak_<时间>` |
+| [启动solution](#启动solution保留旧地图) | 以建图模式加载已有地图 | 不删除旧地图，其余与首次建图相同 | Foxglove 渲染出机器人周围的地图（已有地图此时不显示，属正常现象，与本次建图拼接后重新显示）；`/tros_diagnostics` 面板显示 `slam: MAPPING`，子图连通数为 `not connected 1/N`；`/explore/status` 面板 `data` 为 `IDLE` |
+| [2 启动建图](#2-启动建图) | 对新增区域建图 | 从已建图区域出发，点击 `StartMapping` 自主探索建图，或手动控制建图 | 新增区域逐步建出；`/tros_diagnostics` 面板子图连通数显示 `connected N/N` |
+| [3 停止建图](#3-停止建图) ～ [6 保存地图](#6-保存地图) | 停止建图、优化地图、检查地图并保存 | 依次执行 | 同各步完成标志；地图写回 `/userdata/rtabmap/office.db` |
+
+##### 备份地图
+
+续建前，先确认 solution 已退出、地图已保存（见 [6 保存地图](#6-保存地图)），再执行以下命令备份地图：
+
+```bash
+cp -p /userdata/rtabmap/office.db /userdata/rtabmap/office.db.bak_$(date +%Y%m%d_%H%M%S)
+```
+
+续建结果不理想时，先按 `Ctrl-C` 退出 solution，再用备份文件覆盖原地图，即可恢复续建前的地图：
+
+```bash
+cp -p /userdata/rtabmap/office.db.bak_<时间> /userdata/rtabmap/office.db
+```
+
+##### 启动solution（保留旧地图）
+
+将机器人放置在已建图区域内，运行如下命令启动（与首次建图相同，但不包含删除旧地图的命令）：
+
+```bash
+source /opt/tros/humble/local_setup.bash
+source /userdata/vims/install/local_setup.bash
+mkdir -p /userdata/rtabmap/ 
+
+YAML_CONFIG_FILE=`ros2 pkg prefix tros_vision_nav --share`/params/params.yaml \
+localization=False \
+bash `ros2 pkg prefix tros_vision_nav --share`/launch/run_launch.sh
+```
+
+> **提示**
+>
+> 1. 续建启动后，`/tros_diagnostics` 面板的子图连通数为 `not connected 1/N`，表示本次建图尚未与旧地图拼接。机器人静止时不会拼接；机器人移动后，系统自动将本次建图与旧地图拼接，子图连通数变为 `connected N/N`。
+> 2. 保存前请确认子图连通数为 `connected N/N`：未拼接时保存，新增区域会成为地图文件中的孤立子图，不与旧地图拼接。若仍为 `not connected`，先让机器人在已建图区域内移动，待拼接后再保存。
 
 ### 7.4 导航和避障
 
@@ -1417,7 +1468,7 @@ ros2 run myrobot_base myrobot_base
 
 ## 9. 版本发布记录
 
-### 版本号：0.0.7 (2026-12-18)
+### 版本号：0.0.7 (2026-12-22)
 
 本版本主要围绕**VIO 弱纹理定位更稳、新增自主巡逻、建图更流畅可靠、运行策略更可预期、地图优化更完整、新增离线录制/回放工具链**：
 
@@ -1428,7 +1479,7 @@ ros2 run myrobot_base myrobot_base
 - **地图优化更完整**：地图优化分两阶段执行（区域内补拍关键帧 → 全图巡访），`/explore/status` 明确回执 `map optimize done` / `failed`，完成与否一眼可判。
 - **新增离线工具链**：新增 `ViMS_offline` 录制/回放工具，bag 回放可重建图并自动导出 2D 栅格图。
 - **调试更好用**：默认可视化切换为 Foxglove，布局新增巡检控制与搜索状态面板，帧显示不再滞后；新增跨子图无回环距离统计。
-- **稳定性修复**：修复到点前停滞与到点原地摇摆（未知区域旁行驶更平滑）、建图→定位切换一致性、跨子图探索冻结/模式振荡、跟人死区活锁、`nav2_container` 停栈崩溃等。
+- **稳定性修复**：修复向目标点导航时临近目标点停车停滞、到点后原地来回摆动（未知区域旁行驶更平滑）、自动管理模式下定位与探索不稳定、人体跟随时近距离丢失目标后恢复搜索无效、续建地图失败等。
 
 ### 版本号：0.0.6 (2026-09-30)
 
